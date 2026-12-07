@@ -22,7 +22,7 @@
 
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
         android:settingsActivity="nabu.iris.keyboard.latin.settings.SettingsActivity"
-        android:supportsSwitchingToNextInputMethod="true">
+        android:supportsSwitchingToNextInputMethod="false">
     <subtype android:icon="@drawable/ic_ime_switcher"
         android:imeSubtypeMode="keyboard"
         android:isAsciiCapable="true" />
