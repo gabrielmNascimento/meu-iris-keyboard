@@ -59,7 +59,7 @@ Iris is completely tracker-free and does not collect personal analytics. Network
 - **Clipboard History**: Built-in clipboard manager with pinning, instant suggestion bar, search, and batch clearing.
 - **Translation Engine**:
   - *Offline:* On-device neural machine translation via Google ML Kit (`MlKit` build).
-  - *Online / AI:* Quick web and AI-assisted translation for over 50 languages.
+  - *Online / AI:* Context-aware conversational translation through a configured AI provider, alongside web translation for over 50 languages. AI translation can send up to 400 characters before the cursor to the selected provider; context use can be disabled in Translation Settings.
 - **AI Copilot Toolbar**: Optional keyboard assistant capable of grammar correction, tone adjustment, smart compose, and custom prompts via:
   - Local **Ollama** instances (on-device or LAN)
   - **Google Gemini** API
@@ -115,8 +115,8 @@ Generated APKs will be located in `app/build/outputs/apk/`.
 
 Iris is designed with a privacy-first approach:
 - **No telemetry, trackers, or background data collection.**
-- **Typing data never leaves your device.**
-- Network calls are strictly made only when the user explicitly triggers an external feature (e.g. requesting a GIF, running an AI prompt, or translating text via an online API).
+- **Ordinary keyboard input stays on-device.** Text entered for AI Copilot or AI translation is sent to the configured provider; nearby context is included when enabled.
+- Network calls are strictly made only when the user uses an external feature (e.g. requesting a GIF, running an AI prompt, or translating text online). AI translation sends the source text and, when enabled, nearby editor context to the configured provider.
 - All AI and custom API keys are stored securely in local device shared preferences.
 
 ---
