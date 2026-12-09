@@ -63,6 +63,7 @@ public final class TranslationPanelHelper {
     private final EditText mTranslateInput;
     private final ImageView mTranslateClearBtn;
     private final TextView mTranslatePasteBtn;
+    private final TextView mTranslateIncomingBtn;
     private final LinearLayout mTranslateExternalActions;
     private final TextView mTranslateOpenDeepSeekBtn;
     private final TextView mTranslatePasteResultBtn;
@@ -119,6 +120,7 @@ public final class TranslationPanelHelper {
         mTranslateInput = inputView.findViewById(R.id.translate_input);
         mTranslateClearBtn = inputView.findViewById(R.id.translate_clear_btn);
         mTranslatePasteBtn = inputView.findViewById(R.id.translate_paste_btn);
+        mTranslateIncomingBtn = inputView.findViewById(R.id.translate_incoming_btn);
         mTranslateExternalActions = inputView.findViewById(R.id.translate_external_actions);
         mTranslateOpenDeepSeekBtn = inputView.findViewById(R.id.translate_open_deepseek_btn);
         mTranslatePasteResultBtn = inputView.findViewById(R.id.translate_paste_result_btn);
@@ -239,6 +241,10 @@ public final class TranslationPanelHelper {
                     Toast.makeText(mContext, "Clipboard is empty", Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        if (mTranslateIncomingBtn != null) {
+            mTranslateIncomingBtn.setOnClickListener(v -> translateIncomingMessage());
         }
 
         if (mTranslateOpenDeepSeekBtn != null) {
@@ -543,6 +549,38 @@ public final class TranslationPanelHelper {
         showTranslateProgress(false);
         mTranslateResultPreview.setText(pastedText);
         mTranslateInsertBtn.setVisibility(View.VISIBLE);
+    }
+
+    private void translateIncomingMessage() {
+        String clipText = mController.getMostRecentClipboardText();
+        if (clipText == null || clipText.trim().isEmpty()) {
+            Toast.makeText(mContext, "Clipboard is empty. Copy the message first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Load the copied text into the input field
+        if (mTranslateInput != null) {
+            mTranslateInput.setText(clipText.trim());
+            mTranslateInput.setSelection(mTranslateInput.getText().length());
+        }
+
+        // Force source to auto-detect and target to English
+        mTranslateSourceLang = "auto";
+        mTranslateTargetLang = "en";
+        SharedPreferences prefs = PreferenceManagerCompat.getDeviceSharedPreferences(mContext);
+        prefs.edit()
+                .putString("pref_translate_source_lang", mTranslateSourceLang)
+                .putString("pref_translate_target_lang", mTranslateTargetLang)
+                .apply();
+        if (mTranslateSourceBtn != null) {
+            mTranslateSourceBtn.setText(getLanguageName(mTranslateSourceLang));
+        }
+        if (mTranslateTargetBtn != null) {
+            mTranslateTargetBtn.setText(getLanguageName(mTranslateTargetLang));
+        }
+        updateSpeechStyleRow(false);
+
+        triggerTranslation();
     }
 
     private void translateViaScraping(final String text) {
@@ -1031,6 +1069,16 @@ public final class TranslationPanelHelper {
             pbBg.setStroke(mController.dpToPx(1), isDark ? 0x24FFFFFF : 0x1A000000);
             mTranslatePasteBtn.setBackground(pbBg);
             mTranslatePasteBtn.setTextColor(textColor);
+        }
+
+        if (mTranslateIncomingBtn != null) {
+            GradientDrawable ibBg = new GradientDrawable();
+            ibBg.setShape(GradientDrawable.RECTANGLE);
+            ibBg.setCornerRadius(mController.dpToPx(14));
+            ibBg.setColor(mController.getTranslucentColor(accentColor, 18));
+            ibBg.setStroke(mController.dpToPx(1), mController.getTranslucentColor(accentColor, 40));
+            mTranslateIncomingBtn.setBackground(ibBg);
+            mTranslateIncomingBtn.setTextColor(accentColor);
         }
 
         applyExternalActionTheme(mTranslateOpenDeepSeekBtn, accentColor);

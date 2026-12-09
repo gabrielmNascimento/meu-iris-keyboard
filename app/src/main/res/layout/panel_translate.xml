@@ -187,6 +187,19 @@
             android:paddingEnd="10dp"
             android:clickable="true"
             android:focusable="true" />
+
+        <TextView
+            android:id="@+id/translate_incoming_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:text="Translate message"
+            android:textSize="11sp"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:layout_marginStart="6dp"
+            android:clickable="true"
+            android:focusable="true" />
     </LinearLayout>
 
     <LinearLayout
