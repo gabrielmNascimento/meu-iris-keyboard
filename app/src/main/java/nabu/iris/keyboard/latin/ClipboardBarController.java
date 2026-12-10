@@ -77,6 +77,7 @@ public final class ClipboardBarController {
 
     // Sub-panel helpers (Lazy loaded)
     private final ClipboardSuggestionHelper mSuggestionHelper;
+    private final WordSuggestionHelper mWordSuggestionHelper;
     private ClipboardPanelHelper mClipboardPanelHelper;
     private AiPanelHelper mAiPanelHelper;
     private AiSettingsHelper mAiSettingsHelper;
@@ -128,6 +129,7 @@ public final class ClipboardBarController {
 
         // Initialize suggestion helper (uses toolbar chip)
         mSuggestionHelper = new ClipboardSuggestionHelper(this, inputView);
+        mWordSuggestionHelper = new WordSuggestionHelper(this, inputView);
         IntentFilter savedPhrasesFilter = new IntentFilter(ACTION_SAVED_PHRASES_UPDATED);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             mContext.registerReceiver(mSavedPhrasesReceiver, savedPhrasesFilter,
@@ -391,6 +393,7 @@ public final class ClipboardBarController {
         setActiveInput(null);
         highlightToolbarTab("keys");
         checkAndShowClipboardSuggestion();
+        updateWordSuggestions();
         triggerLayoutRequest();
     }
 
@@ -560,6 +563,18 @@ public final class ClipboardBarController {
     public void hideClipboardSuggestion() {
         if (mSuggestionHelper != null) {
             mSuggestionHelper.hideClipboardSuggestion();
+        }
+    }
+
+    public void updateWordSuggestions() {
+        if (mWordSuggestionHelper != null) {
+            mWordSuggestionHelper.updateSuggestions();
+        }
+    }
+
+    public void hideWordSuggestions() {
+        if (mWordSuggestionHelper != null) {
+            mWordSuggestionHelper.hide();
         }
     }
 
@@ -835,6 +850,7 @@ public final class ClipboardBarController {
         if (mEmojiPanelHelper != null) mEmojiPanelHelper.applyTheming(accentColor, isDark);
         if (mGifPanelHelper != null) mGifPanelHelper.applyTheming(accentColor, isDark, textColor, hintColor);
         if (mSuggestionHelper != null) mSuggestionHelper.applyTheming(accentColor, isDark);
+        if (mWordSuggestionHelper != null) mWordSuggestionHelper.applyTheming(accentColor, isDark);
     }
 
     public boolean onCodeInput(final int codePoint) {

@@ -600,6 +600,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
             mKeyboardSwitcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
                     getCurrentRecapitalizeState());
+            if (mClipboardBarController != null) {
+                mClipboardBarController.updateWordSuggestions();
+            }
         }
     }
 
@@ -835,6 +838,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final Event event = createSoftwareKeypressEvent(getCodePointForKeyboard(codePoint), isKeyRepeat);
         onEvent(event);
+        if (mClipboardBarController != null) {
+            mClipboardBarController.updateWordSuggestions();
+        }
     }
 
     // This method is public for testability of LatinIME, but also in the future it should
