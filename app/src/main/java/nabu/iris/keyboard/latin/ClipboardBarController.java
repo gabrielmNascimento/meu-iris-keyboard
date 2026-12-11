@@ -393,7 +393,7 @@ public final class ClipboardBarController {
         setActiveInput(null);
         highlightToolbarTab("keys");
         checkAndShowClipboardSuggestion();
-        updateWordSuggestions();
+        showWordSuggestionsForField();
         triggerLayoutRequest();
     }
 
@@ -401,6 +401,7 @@ public final class ClipboardBarController {
         ensureClipboardPanel();
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mClipboardPanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mClipboardPanel);
@@ -423,6 +424,7 @@ public final class ClipboardBarController {
         ensureAiPanel();
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mAiPanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mAiPanel);
@@ -446,6 +448,7 @@ public final class ClipboardBarController {
         ensureAiSettingsPanel();
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mAiSettingsPanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mAiSettingsPanel);
@@ -470,6 +473,7 @@ public final class ClipboardBarController {
         ensureEmojiPanel();
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mEmojiPanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mEmojiPanel);
@@ -493,6 +497,7 @@ public final class ClipboardBarController {
     public void showTranslatePanel() {
         ensureTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mTranslatePanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mTranslatePanel);
@@ -516,6 +521,7 @@ public final class ClipboardBarController {
         ensureGifPanel();
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
         hideClipboardSuggestion();
+        hideWordSuggestions();
         if (mGifPanel != null && mKeyboardView != null) {
             applyTheming();
             syncWorkspaceHeights(mGifPanel);
@@ -575,6 +581,12 @@ public final class ClipboardBarController {
     public void hideWordSuggestions() {
         if (mWordSuggestionHelper != null) {
             mWordSuggestionHelper.hide();
+        }
+    }
+
+    public void showWordSuggestionsForField() {
+        if (mWordSuggestionHelper != null) {
+            mWordSuggestionHelper.showForField();
         }
     }
 

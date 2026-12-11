@@ -529,9 +529,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mClipboardBarController != null) {
             mClipboardBarController.applyTheming();
             mClipboardBarController.checkAndShowClipboardSuggestion();
+            mClipboardBarController.showWordSuggestionsForField();
         }
-
-        if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
 
     @Override
@@ -542,6 +541,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (mClipboardBarController != null) {
                 mClipboardBarController.applyTheming();
                 mClipboardBarController.checkAndShowClipboardSuggestion();
+                mClipboardBarController.showWordSuggestionsForField();
             }
         }
     }
@@ -555,6 +555,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         if (mClipboardBarController != null) {
             mClipboardBarController.hide();
+            mClipboardBarController.hideWordSuggestions();
             mClipboardBarController.clearGifCache();
         }
         System.gc();

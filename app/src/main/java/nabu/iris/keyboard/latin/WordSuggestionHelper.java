@@ -25,23 +25,26 @@ import nabu.iris.keyboard.latin.utils.InputTypeUtils;
 /**
  * Manages the Samsung-style word suggestion / correction bar above the utility toolbar.
  *
- * Layout: three equal-weight TextViews filling the full bar height, separated by thin
- * dividers. The center chip shows the best completion/correction; left and right show
- * alternatives. Tapping any chip replaces the current partial word.
+ * The bar is always visible while the keyboard is open in a valid text field —
+ * it never hides and reappears between words, which would cause flickering.
+ * When there are no suggestions (e.g. cursor is after a space) the chips are
+ * simply blanked out but the bar stays in place.
+ *
+ * hide() / showForField() control the bar's gross visibility — called only when
+ * switching between field types or opening/closing overlay panels.
  *
  * Matching strategy (in priority order):
- *   1. Exact prefix match — fastest, covers normal typing.
- *   2. Fuzzy edit-distance match — covers typos like "quadrangkar" → "quadrangular".
- *      Only applied for prefixes ≥ 4 chars; max distance scales with word length.
+ *   1. Exact prefix match — covers normal forward typing.
+ *   2. Levenshtein fuzzy match — covers typos ("quadrangkar" → "quadrangular").
+ *      Applied for prefixes ≥ 4 chars; max distance scales with word length.
  */
 public final class WordSuggestionHelper {
 
     private static final int MAX_SUGGESTIONS = 3;
     private static final int MAX_PREFIX_LENGTH = 48;
-    // Debounce: coalesce rapid keypress + selection-update pairs into one update.
-    private static final int DEBOUNCE_MS = 60;
+    // Coalesce the paired keypress + onUpdateSelection events into one redraw.
+    private static final int DEBOUNCE_MS = 50;
 
-    // Loaded once into a plain array for fast iteration.
     private static String[] sWords = new String[0];
     private static boolean sLoaded = false;
     private static final Object sLock = new Object();
@@ -53,14 +56,13 @@ public final class WordSuggestionHelper {
     private final TextView[] mChips = new TextView[MAX_SUGGESTIONS];
     private final View[] mDividers = new View[MAX_SUGGESTIONS - 1];
 
-    // Debounce state
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Runnable mPendingUpdate;
 
-    // Track last-shown prefix so we avoid redundant redraws.
-    private String mLastPrefix = "";
-    // Track last committed prefix length for safe replacement.
-    private int mLastCommitPrefixLen = 0;
+    // Last prefix we computed chips for — skip redraw if unchanged.
+    private String mLastPrefix = null;
+    // Whether the bar is currently allowed to be shown (valid field, no panel open).
+    private boolean mEnabled = false;
 
     public WordSuggestionHelper(ClipboardBarController controller, View inputView) {
         mController = controller;
@@ -79,37 +81,52 @@ public final class WordSuggestionHelper {
     // -------------------------------------------------------------------------
     // Public API
 
-    /** Schedule a suggestion refresh. Multiple rapid calls collapse into one. */
+    /**
+     * Called after every keypress / cursor move.
+     * Schedules a chip refresh without touching bar visibility.
+     */
     public void updateSuggestions() {
-        if (mPendingUpdate != null) {
-            mHandler.removeCallbacks(mPendingUpdate);
-        }
+        if (mPendingUpdate != null) mHandler.removeCallbacks(mPendingUpdate);
         mPendingUpdate = this::doUpdate;
         mHandler.postDelayed(mPendingUpdate, DEBOUNCE_MS);
     }
 
+    /**
+     * Show the bar for the current field. Call when the keyboard opens or the
+     * field changes. No-op for password / numeric / panel-open states.
+     */
+    public void showForField() {
+        if (mSuggestionBar == null) return;
+        if (!isValidField()) {
+            hideBar();
+            return;
+        }
+        mEnabled = true;
+        mLastPrefix = null; // force chip refresh
+        mSuggestionBar.setVisibility(View.VISIBLE);
+        updateSuggestions();
+    }
+
+    /**
+     * Fully hide the bar (panel opened, password field, keyboard hidden, etc.).
+     * The bar will not reappear until showForField() is called again.
+     */
     public void hide() {
-        if (mPendingUpdate != null) {
-            mHandler.removeCallbacks(mPendingUpdate);
-            mPendingUpdate = null;
-        }
-        mLastPrefix = "";
-        if (mSuggestionBar != null) {
-            mSuggestionBar.setVisibility(View.GONE);
-        }
+        mEnabled = false;
+        cancelPending();
+        mLastPrefix = null;
+        hideBar();
     }
 
     public void applyTheming(int accentColor, boolean isDark) {
         if (mSuggestionBar == null) return;
 
-        int bgColor = mController.getKeyboardBackgroundColor();
-        mSuggestionBar.setBackgroundColor(bgColor);
+        mSuggestionBar.setBackgroundColor(mController.getKeyboardBackgroundColor());
 
         int textColor = isDark ? 0xFFEEEEEE : 0xFF222222;
         int dividerColor = isDark ? 0x33FFFFFF : 0x22000000;
 
-        for (int i = 0; i < mChips.length; i++) {
-            TextView chip = mChips[i];
+        for (TextView chip : mChips) {
             if (chip == null) continue;
             chip.setTextColor(textColor);
             chip.setBackground(makePressedBackground(isDark));
@@ -120,36 +137,30 @@ public final class WordSuggestionHelper {
     }
 
     // -------------------------------------------------------------------------
-    // Core update logic (runs after debounce)
+    // Core update — runs after debounce, never touches bar GONE/VISIBLE
 
     private void doUpdate() {
         mPendingUpdate = null;
-        if (mSuggestionBar == null) return;
-
-        if (!shouldShowSuggestions()) {
-            setBarVisible(false);
-            return;
-        }
+        if (!mEnabled || mSuggestionBar == null) return;
 
         String prefix = getCurrentWordPrefix();
 
-        // No change — do nothing (prevents flicker from paired events).
+        // Nothing changed — skip redraw entirely.
         if (prefix.equals(mLastPrefix)) return;
         mLastPrefix = prefix;
 
         if (prefix.length() < 2) {
-            setBarVisible(false);
+            clearChips();
             return;
         }
 
         List<String> suggestions = buildSuggestions(prefix);
         if (suggestions.isEmpty()) {
-            setBarVisible(false);
+            clearChips();
             return;
         }
 
-        // Rotate so the best match (index 0) goes to the center chip (index 1),
-        // matching Samsung's layout: [alt] [best] [alt].
+        // Samsung layout: [alt]  [BEST]  [alt]
         String center = suggestions.get(0);
         String left   = suggestions.size() > 1 ? suggestions.get(1) : null;
         String right  = suggestions.size() > 2 ? suggestions.get(2) : null;
@@ -157,8 +168,16 @@ public final class WordSuggestionHelper {
         bindChip(mChips[0], left,   prefix);
         bindChip(mChips[1], center, prefix);
         bindChip(mChips[2], right,  prefix);
+    }
 
-        setBarVisible(true);
+    /** Blank all chips without hiding the bar. */
+    private void clearChips() {
+        for (TextView chip : mChips) {
+            if (chip == null) continue;
+            chip.setText("");
+            chip.setOnClickListener(null);
+            chip.setClickable(false);
+        }
     }
 
     private void bindChip(TextView chip, String word, String prefix) {
@@ -170,15 +189,20 @@ public final class WordSuggestionHelper {
         } else {
             chip.setText(word);
             chip.setClickable(true);
-            chip.setOnClickListener(v -> commitSuggestion(word, prefix));
+            chip.setOnClickListener(v -> commitSuggestion(word));
         }
     }
 
-    private void setBarVisible(boolean visible) {
-        if (mSuggestionBar == null) return;
-        int want = visible ? View.VISIBLE : View.GONE;
-        if (mSuggestionBar.getVisibility() != want) {
-            mSuggestionBar.setVisibility(want);
+    private void hideBar() {
+        if (mSuggestionBar != null && mSuggestionBar.getVisibility() != View.GONE) {
+            mSuggestionBar.setVisibility(View.GONE);
+        }
+    }
+
+    private void cancelPending() {
+        if (mPendingUpdate != null) {
+            mHandler.removeCallbacks(mPendingUpdate);
+            mPendingUpdate = null;
         }
     }
 
@@ -186,8 +210,9 @@ public final class WordSuggestionHelper {
     // Matching
 
     private List<String> buildSuggestions(String prefix) {
-        // Phase 1: prefix matches (fast, ordered by frequency).
         List<String> results = new ArrayList<>(MAX_SUGGESTIONS + 4);
+
+        // Phase 1: prefix matches (frequency-ordered).
         for (String word : sWords) {
             if (word.startsWith(prefix) && !word.equals(prefix)) {
                 results.add(word);
@@ -195,12 +220,11 @@ public final class WordSuggestionHelper {
             }
         }
 
-        // Phase 2: fuzzy fallback (only for longer prefixes to avoid noise).
+        // Phase 2: fuzzy edit-distance for typos (prefix ≥ 4 chars only).
         if (prefix.length() >= 4 && results.size() < MAX_SUGGESTIONS) {
             int maxDist = prefix.length() <= 5 ? 1 : 2;
             for (String word : sWords) {
                 if (results.contains(word)) continue;
-                // Only compare against words of similar length.
                 if (Math.abs(word.length() - prefix.length()) > maxDist + 1) continue;
                 if (editDistance(prefix, word) <= maxDist) {
                     results.add(word);
@@ -211,9 +235,6 @@ public final class WordSuggestionHelper {
         return results;
     }
 
-    /**
-     * Standard Levenshtein distance, bailed out early once distance exceeds maxDist.
-     */
     private static int editDistance(String a, String b) {
         int la = a.length(), lb = b.length();
         int[] prev = new int[lb + 1];
@@ -231,9 +252,9 @@ public final class WordSuggestionHelper {
     }
 
     // -------------------------------------------------------------------------
-    // Input helpers
+    // Field validation
 
-    private boolean shouldShowSuggestions() {
+    private boolean isValidField() {
         if (mController.isShown()) return false;
         if (!(mContext instanceof LatinIME)) return false;
         EditorInfo info = ((LatinIME) mContext).getCurrentInputEditorInfo();
@@ -247,6 +268,27 @@ public final class WordSuggestionHelper {
                 && typeClass != android.text.InputType.TYPE_CLASS_DATETIME;
     }
 
+    // -------------------------------------------------------------------------
+    // Commit
+
+    private void commitSuggestion(String word) {
+        if (!(mContext instanceof LatinIME)) return;
+        InputConnection conn = ((LatinIME) mContext).getCurrentInputConnection();
+        if (conn == null) return;
+
+        String livePrefix = getCurrentWordPrefix();
+        conn.beginBatchEdit();
+        conn.deleteSurroundingText(livePrefix.length(), 0);
+        conn.commitText(word + " ", 1);
+        conn.endBatchEdit();
+
+        mLastPrefix = "";
+        clearChips();
+    }
+
+    // -------------------------------------------------------------------------
+    // Input reading
+
     private String getCurrentWordPrefix() {
         if (!(mContext instanceof LatinIME)) return "";
         InputConnection conn = ((LatinIME) mContext).getCurrentInputConnection();
@@ -255,46 +297,24 @@ public final class WordSuggestionHelper {
         if (before == null || before.length() == 0) return "";
         int end = before.length();
         int start = end;
-        while (start > 0 && Character.isLetter(before.charAt(start - 1))) {
-            start--;
-        }
+        while (start > 0 && Character.isLetter(before.charAt(start - 1))) start--;
         return before.subSequence(start, end).toString().toLowerCase(java.util.Locale.ENGLISH);
     }
 
-    private void commitSuggestion(String word, String prefix) {
-        if (!(mContext instanceof LatinIME)) return;
-        InputConnection conn = ((LatinIME) mContext).getCurrentInputConnection();
-        if (conn == null) return;
-
-        // Re-read the live prefix at commit time to handle rapid typing.
-        String livePrefix = getCurrentWordPrefix();
-        int deleteLen = livePrefix.length();
-
-        conn.beginBatchEdit();
-        conn.deleteSurroundingText(deleteLen, 0);
-        conn.commitText(word + " ", 1);
-        conn.endBatchEdit();
-
-        mLastPrefix = "";
-        hide();
-    }
-
     // -------------------------------------------------------------------------
-    // Theming helper
+    // Theming
 
     private android.graphics.drawable.Drawable makePressedBackground(boolean isDark) {
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
-        android.graphics.drawable.ColorDrawable pressed = new android.graphics.drawable.ColorDrawable(
-                isDark ? 0x28FFFFFF : 0x18000000);
-        android.graphics.drawable.ColorDrawable normal = new android.graphics.drawable.ColorDrawable(
-                android.graphics.Color.TRANSPARENT);
-        sl.addState(new int[]{android.R.attr.state_pressed}, pressed);
-        sl.addState(new int[]{}, normal);
+        sl.addState(new int[]{android.R.attr.state_pressed},
+                new android.graphics.drawable.ColorDrawable(isDark ? 0x28FFFFFF : 0x18000000));
+        sl.addState(new int[]{},
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
         return sl;
     }
 
     // -------------------------------------------------------------------------
-    // Word list loading
+    // Word list
 
     private void ensureWordListLoaded() {
         if (sLoaded) return;
@@ -307,14 +327,10 @@ public final class WordSuggestionHelper {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     String w = line.trim().toLowerCase(java.util.Locale.ENGLISH);
-                    if (!w.isEmpty() && !tmp.contains(w)) {
-                        tmp.add(w);
-                    }
+                    if (!w.isEmpty() && !tmp.contains(w)) tmp.add(w);
                 }
                 reader.close();
-            } catch (IOException e) {
-                // Degrade silently.
-            }
+            } catch (IOException ignored) {}
             sWords = tmp.toArray(new String[0]);
             sLoaded = true;
         }
