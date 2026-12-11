@@ -31,54 +31,67 @@
         android:orientation="vertical"
         android:layout_gravity="bottom">
 
-        <!-- Word Completion Suggestion Bar -->
+        <!-- Word Completion Suggestion Bar (Samsung-style) -->
         <LinearLayout
             android:id="@+id/word_suggestion_bar"
             android:layout_width="match_parent"
-            android:layout_height="36dp"
+            android:layout_height="44dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:visibility="gone"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp">
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/suggestion_chip_0"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:textSize="12sp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:textSize="14sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
+                android:focusable="true" />
+
+            <View
+                android:id="@+id/suggestion_divider_0"
+                android:layout_width="1dp"
+                android:layout_height="20dp" />
 
             <TextView
                 android:id="@+id/suggestion_chip_1"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:textSize="12sp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:layout_marginStart="8dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
+                android:focusable="true" />
+
+            <View
+                android:id="@+id/suggestion_divider_1"
+                android:layout_width="1dp"
+                android:layout_height="20dp" />
 
             <TextView
                 android:id="@+id/suggestion_chip_2"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:textSize="12sp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:layout_marginStart="8dp"
+                android:textSize="14sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
+                android:focusable="true" />
 
         </LinearLayout>
 
