@@ -10,126 +10,148 @@
     android:paddingStart="8dp"
     android:paddingEnd="8dp"
     android:paddingTop="4dp"
-    android:paddingBottom="6dp">
+    android:paddingBottom="0dp">
 
-    <!-- Material 3 Emoji Category Strip -->
-    <HorizontalScrollView
-        android:id="@+id/emoji_category_scroll"
+    <!-- Top bar: category strip + backspace button side by side -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:scrollbars="none"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:layout_marginBottom="4dp">
-        <LinearLayout
-            android:id="@+id/emoji_category_container"
-            android:layout_width="wrap_content"
+
+        <HorizontalScrollView
+            android:id="@+id/emoji_category_scroll"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/emoji_cat_sticky"
+            android:layout_weight="1"
+            android:scrollbars="none">
+            <LinearLayout
+                android:id="@+id/emoji_category_container"
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="📌 Sticky"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/emoji_cat_smileys"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="😀 Smileys"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_sticky"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="📌 Sticky"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_people"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="👋 People"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_smileys"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="😀 Smileys"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_animals"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="🐶 Nature"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_people"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="👋 People"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_food"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="🍕 Food"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_animals"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="🐶 Nature"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_activities"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="⚽ Activity"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_food"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="🍕 Food"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_objects"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="💡 Objects"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true" />
+                <TextView
+                    android:id="@+id/emoji_cat_activities"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="⚽ Activity"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
 
-            <TextView
-                android:id="@+id/emoji_cat_symbols"
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:text="❤️ Symbols"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:clickable="true"
-                android:focusable="true" />
-        </LinearLayout>
-    </HorizontalScrollView>
+                <TextView
+                    android:id="@+id/emoji_cat_objects"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="💡 Objects"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/emoji_cat_symbols"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:text="❤️ Symbols"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Backspace button: pinned to the right of the category strip -->
+        <ImageView
+            android:id="@+id/emoji_delete_btn"
+            android:layout_width="48dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/sym_keyboard_delete"
+            android:padding="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Backspace" />
+
+    </LinearLayout>
 
     <!-- Material 3 Emoji Grid Container -->
     <ScrollView
@@ -146,25 +168,4 @@
             android:orientation="vertical"
             android:padding="4dp" />
     </ScrollView>
-
-    <!-- Bottom Controls (Backspace Tonal Action Button) -->
-    <LinearLayout
-        android:id="@+id/emoji_bottom_bar"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:orientation="horizontal"
-        android:gravity="end|center_vertical"
-        android:paddingEnd="8dp">
-
-        <ImageView
-            android:id="@+id/emoji_delete_btn"
-            android:layout_width="48dp"
-            android:layout_height="32dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/sym_keyboard_delete"
-            android:padding="6dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="Backspace" />
-    </LinearLayout>
 </LinearLayout>
