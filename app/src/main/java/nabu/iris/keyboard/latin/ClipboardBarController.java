@@ -54,6 +54,7 @@ public final class ClipboardBarController {
     private android.view.ViewStub mEmojiStub;
     private android.view.ViewStub mGifStub;
     private android.view.ViewStub mTranslateStub;
+    private android.view.ViewStub mContactsStub;
 
     // Dynamically inflated panels
     private LinearLayout mClipboardPanel;
@@ -62,6 +63,7 @@ public final class ClipboardBarController {
     private View mEmojiPanel;
     private View mGifPanel;
     private LinearLayout mTranslatePanel;
+    private LinearLayout mContactsPanel;
 
     // Toolbar Buttons (ImageView Vectors)
     private final ImageView mTbKeysBtn;
@@ -70,6 +72,7 @@ public final class ClipboardBarController {
     private final ImageView mTbEmojiBtn;
     private final ImageView mTbGifBtn;
     private final ImageView mTbTranslateBtn;
+    private final ImageView mTbContactsBtn;
     private final ImageView mTbSettingsBtn;
     
     // In-console AI config trigger (tune icon inside AI panel header)
@@ -84,6 +87,7 @@ public final class ClipboardBarController {
     private EmojiPanelHelper mEmojiPanelHelper;
     private GifPanelHelper mGifPanelHelper;
     private TranslationPanelHelper mTranslationPanelHelper;
+    private ContactsPanelHelper mContactsPanelHelper;
 
     private EditText mActiveInput = null;
     private final BroadcastReceiver mSavedPhrasesReceiver = new BroadcastReceiver() {
@@ -117,6 +121,7 @@ public final class ClipboardBarController {
         mEmojiStub = inputView.findViewById(R.id.emoji_panel_stub);
         mGifStub = inputView.findViewById(R.id.gif_panel_stub);
         mTranslateStub = inputView.findViewById(R.id.translate_panel_stub);
+        mContactsStub = inputView.findViewById(R.id.contacts_panel_stub);
 
         // Resolve Toolbar Button Views
         mTbKeysBtn = inputView.findViewById(R.id.tb_keys_btn);
@@ -125,6 +130,7 @@ public final class ClipboardBarController {
         mTbEmojiBtn = inputView.findViewById(R.id.tb_emoji_btn);
         mTbGifBtn = inputView.findViewById(R.id.tb_gif_btn);
         mTbTranslateBtn = inputView.findViewById(R.id.tb_translate_btn);
+        mTbContactsBtn = inputView.findViewById(R.id.tb_contacts_btn);
         mTbSettingsBtn = inputView.findViewById(R.id.tb_settings_btn);
 
         // Initialize suggestion helper (uses toolbar chip)
@@ -199,6 +205,16 @@ public final class ClipboardBarController {
                     showKeyboard();
                 } else {
                     showTranslatePanel();
+                }
+            });
+        }
+        if (mTbContactsBtn != null) {
+            mTbContactsBtn.setOnClickListener(v -> {
+                ensureContactsPanel();
+                if (mContactsPanel != null && mContactsPanel.getVisibility() == View.VISIBLE) {
+                    showKeyboard();
+                } else {
+                    showContacts();
                 }
             });
         }
@@ -301,6 +317,21 @@ public final class ClipboardBarController {
         return mTranslatePanel;
     }
 
+    public LinearLayout ensureContactsPanel() {
+        if (mContactsPanel == null) {
+            if (mContactsStub != null) {
+                mContactsPanel = (LinearLayout) mContactsStub.inflate();
+                mContactsStub = null;
+            } else {
+                mContactsPanel = mInputView.findViewById(R.id.contacts_panel);
+            }
+            if (mContactsPanel != null && mContactsPanelHelper == null) {
+                mContactsPanelHelper = new ContactsPanelHelper(this, mInputView);
+            }
+        }
+        return mContactsPanel;
+    }
+
     // Accessors for helper delegates
     Context getContext() { return mContext; }
     ClipboardHistoryManager getClipboardHistoryManager() { return mManager; }
@@ -318,7 +349,7 @@ public final class ClipboardBarController {
                 || et == mAiSettingsHelper.getSetupHeadersJson();
     }
 
-    void setActiveInput(EditText et) {
+    public void setActiveInput(EditText et) {
         if (mActiveInput == et) return;
         EditText prev = mActiveInput;
         mActiveInput = et;
@@ -388,6 +419,7 @@ public final class ClipboardBarController {
         if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
         if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
         if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+        if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
         if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
         clearGifCache();
         setActiveInput(null);
@@ -410,6 +442,7 @@ public final class ClipboardBarController {
             if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
             if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
             if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
             if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
             mClipboardPanel.setVisibility(View.VISIBLE);
             
@@ -433,6 +466,7 @@ public final class ClipboardBarController {
             if (mClipboardPanel != null) mClipboardPanel.setVisibility(View.GONE);
             if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
             if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
             if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
             mAiPanel.setVisibility(View.VISIBLE);
 
@@ -457,6 +491,7 @@ public final class ClipboardBarController {
             if (mClipboardPanel != null) mClipboardPanel.setVisibility(View.GONE);
             if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
             if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
             if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
             mAiSettingsPanel.setVisibility(View.VISIBLE);
 
@@ -482,6 +517,7 @@ public final class ClipboardBarController {
             if (mClipboardPanel != null) mClipboardPanel.setVisibility(View.GONE);
             if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
             if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
             if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
             mEmojiPanel.setVisibility(View.VISIBLE);
 
@@ -507,12 +543,40 @@ public final class ClipboardBarController {
             if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
             if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
             if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
             if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
             
             if (mTranslationPanelHelper != null) {
                 mTranslationPanelHelper.showTranslatePanel();
             }
             highlightToolbarTab("translate");
+            triggerLayoutRequest();
+        }
+    }
+
+    public void showContacts() {
+        ensureContactsPanel();
+        if (mTranslationPanelHelper != null) mTranslationPanelHelper.hideTranslatePanel();
+        hideClipboardSuggestion();
+        hideWordSuggestions();
+        if (mContactsPanel != null && mKeyboardView != null) {
+            applyTheming();
+            syncWorkspaceHeights(mContactsPanel);
+
+            mKeyboardView.setVisibility(View.VISIBLE);
+            if (mClipboardPanel != null) mClipboardPanel.setVisibility(View.GONE);
+            if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
+            if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
+            if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
+            if (mGifPanelHelper != null) mGifPanelHelper.hideGifPanel();
+            if (mTranslatePanel != null) mTranslatePanel.setVisibility(View.GONE);
+            mContactsPanel.setVisibility(View.VISIBLE);
+
+            if (mContactsPanelHelper != null) {
+                mContactsPanelHelper.onPanelShown();
+                setActiveInput(mContactsPanelHelper.getSearchInput());
+            }
+            highlightToolbarTab("contacts");
             triggerLayoutRequest();
         }
     }
@@ -531,7 +595,8 @@ public final class ClipboardBarController {
             if (mAiPanel != null) mAiPanel.setVisibility(View.GONE);
             if (mAiSettingsPanel != null) mAiSettingsPanel.setVisibility(View.GONE);
             if (mEmojiPanel != null) mEmojiPanel.setVisibility(View.GONE);
-            
+            if (mContactsPanel != null) mContactsPanel.setVisibility(View.GONE);
+
             if (mGifPanelHelper != null) {
                 mGifPanelHelper.showGifPanel();
             }
@@ -601,7 +666,8 @@ public final class ClipboardBarController {
             || (mAiSettingsPanel != null && mAiSettingsPanel.getVisibility() == View.VISIBLE)
             || (mEmojiPanel != null && mEmojiPanel.getVisibility() == View.VISIBLE)
             || (mGifPanel != null && mGifPanel.getVisibility() == View.VISIBLE)
-            || (mTranslatePanel != null && mTranslatePanel.getVisibility() == View.VISIBLE);
+            || (mTranslatePanel != null && mTranslatePanel.getVisibility() == View.VISIBLE)
+            || (mContactsPanel != null && mContactsPanel.getVisibility() == View.VISIBLE);
     }
 
     public void onDestroy() {
@@ -693,6 +759,7 @@ public final class ClipboardBarController {
         styleToolbarButton(mTbAiBtn, "ai".equals(tabKey), activeColor, isDark, normalColor);
         styleToolbarButton(mTbEmojiBtn, "emoji".equals(tabKey), activeColor, isDark, normalColor);
         styleToolbarButton(mTbGifBtn, "gif".equals(tabKey), activeColor, isDark, normalColor);
+        styleToolbarButton(mTbContactsBtn, "contacts".equals(tabKey), activeColor, isDark, normalColor);
         styleToolbarButton(mTbSettingsBtn, false, activeColor, isDark, normalColor);
     }
 
@@ -730,8 +797,9 @@ public final class ClipboardBarController {
         boolean showTranslate = prefs.getBoolean("pref_utility_show_translate", true);
         boolean showEmoji = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_KEY, true);
         boolean showSettings = prefs.getBoolean("pref_utility_show_settings", true);
+        boolean showContacts = prefs.getBoolean(Settings.PREF_UTILITY_SHOW_CONTACTS, true);
 
-        String orderStr = prefs.getString("pref_utility_button_order", "keys,clipboard,translate,ai,gif,emoji,settings");
+        String orderStr = prefs.getString("pref_utility_button_order", "keys,clipboard,translate,ai,gif,emoji,contacts,settings");
         if (orderStr == null || orderStr.trim().isEmpty()) {
             orderStr = "keys,clipboard,translate,ai,gif,emoji,settings";
         }
@@ -747,6 +815,7 @@ public final class ClipboardBarController {
         boolean addedEmoji = false;
         boolean addedSettings = false;
         boolean addedGif = false;
+        boolean addedContacts = false;
 
         for (String part : parts) {
             String btn = part.trim().toLowerCase();
@@ -779,6 +848,11 @@ public final class ClipboardBarController {
                 mUtilityToolbar.addView(mTbEmojiBtn);
                 mTbEmojiBtn.setVisibility(View.VISIBLE);
                 addedEmoji = true;
+                anyVisible = true;
+            } else if ("contacts".equals(btn) && showContacts && mTbContactsBtn != null && !addedContacts) {
+                mUtilityToolbar.addView(mTbContactsBtn);
+                mTbContactsBtn.setVisibility(View.VISIBLE);
+                addedContacts = true;
                 anyVisible = true;
             } else if ("settings".equals(btn) && showSettings && mTbSettingsBtn != null && !addedSettings) {
                 mUtilityToolbar.addView(mTbSettingsBtn);
@@ -816,6 +890,11 @@ public final class ClipboardBarController {
         if (showGif && mTbGifBtn != null && !addedGif) {
             mUtilityToolbar.addView(mTbGifBtn);
             mTbGifBtn.setVisibility(View.VISIBLE);
+            anyVisible = true;
+        }
+        if (showContacts && mTbContactsBtn != null && !addedContacts) {
+            mUtilityToolbar.addView(mTbContactsBtn);
+            mTbContactsBtn.setVisibility(View.VISIBLE);
             anyVisible = true;
         }
         if (showSettings && mTbSettingsBtn != null && !addedSettings) {
@@ -861,6 +940,7 @@ public final class ClipboardBarController {
         if (mTranslationPanelHelper != null) mTranslationPanelHelper.applyTheming(accentColor, isDark, textColor, hintColor);
         if (mEmojiPanelHelper != null) mEmojiPanelHelper.applyTheming(accentColor, isDark);
         if (mGifPanelHelper != null) mGifPanelHelper.applyTheming(accentColor, isDark, textColor, hintColor);
+        if (mContactsPanelHelper != null) mContactsPanelHelper.applyTheming(accentColor, isDark);
         if (mSuggestionHelper != null) mSuggestionHelper.applyTheming(accentColor, isDark);
         if (mWordSuggestionHelper != null) mWordSuggestionHelper.applyTheming(accentColor, isDark);
     }
@@ -910,6 +990,8 @@ public final class ClipboardBarController {
                 mGifPanelHelper.showGifPanel();
             } else if (mTranslationPanelHelper != null && mActiveInput == mTranslationPanelHelper.getTranslateInput()) {
                 mTranslationPanelHelper.triggerTranslation();
+            } else if (mContactsPanelHelper != null && mActiveInput == mContactsPanelHelper.getPerfilInput()) {
+                mContactsPanelHelper.savePerfil();
             } else if (mAiSettingsHelper != null && (mActiveInput == mAiSettingsHelper.getSetupGeminiKey()
                     || mActiveInput == mAiSettingsHelper.getSetupHostUrl()
                     || mActiveInput == mAiSettingsHelper.getSetupModelName()

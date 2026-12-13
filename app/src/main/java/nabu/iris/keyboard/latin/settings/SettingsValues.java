@@ -55,7 +55,10 @@ public class SettingsValues {
     public final boolean mUtilityShowClipboard;
     public final boolean mUtilityShowAi;
     public final boolean mUtilityShowSettings;
+    public final boolean mUtilityShowContacts;
     public final String mUtilityButtonOrder;
+    public final String mContactsBackendUrl;
+    public final String mContactsApiToken;
 
     // From the input box
     public final InputAttributes mInputAttributes;
@@ -106,7 +109,10 @@ public class SettingsValues {
         mUtilityShowClipboard = Settings.readUtilityShowClipboard(prefs);
         mUtilityShowAi = Settings.readUtilityShowAi(prefs);
         mUtilityShowSettings = Settings.readUtilityShowSettings(prefs);
+        mUtilityShowContacts = Settings.readUtilityShowContacts(prefs);
         mUtilityButtonOrder = Settings.readUtilityButtonOrder(prefs);
+        mContactsBackendUrl = Settings.readContactsBackendUrl(prefs);
+        mContactsApiToken = Settings.readContactsApiToken(prefs);
     }
 
     public boolean isWordSeparator(final int code) {

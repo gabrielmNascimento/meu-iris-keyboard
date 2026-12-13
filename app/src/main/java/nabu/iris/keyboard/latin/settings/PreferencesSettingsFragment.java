@@ -87,6 +87,7 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
                 key.equals(Settings.PREF_UTILITY_SHOW_AI) ||
                 key.equals(Settings.PREF_SHOW_EMOJI_KEY) ||
                 key.equals(Settings.PREF_UTILITY_SHOW_SETTINGS) ||
+                key.equals(Settings.PREF_UTILITY_SHOW_CONTACTS) ||
                 key.equals(Settings.PREF_UTILITY_BUTTON_ORDER) ||
                 key.equals(Settings.PREF_UTILITY_BACKGROUND_COLOR)) {
             KeyboardLayoutSet.onKeyboardThemeChanged();

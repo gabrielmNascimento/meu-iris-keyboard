@@ -64,7 +64,7 @@
         <nabu.iris.keyboard.latin.settings.DragReorderDialogPreference
             android:key="pref_utility_button_order"
             android:title="@string/pref_utility_button_order_title"
-            android:defaultValue="keys,clipboard,ai,emoji,settings" />
+            android:defaultValue="keys,clipboard,translate,ai,gif,emoji,contacts,settings" />
         <EditTextPreference
             android:key="pref_emoji_list"
             android:title="@string/emoji_list"
@@ -79,6 +79,10 @@
             android:summary="@string/pref_clip_suggestion_timeout_summary"
             android:defaultValue="60"
             android:inputType="number" />
+        <SwitchPreference
+            android:key="pref_utility_show_contacts"
+            android:title="@string/pref_utility_show_contacts_title"
+            android:defaultValue="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="GIF Search Integration">
@@ -107,6 +111,19 @@
             android:title="High Quality GIF Previews"
             android:summary="Display medium-high resolution previews in the GIF grid (uses more memory/data)"
             android:defaultValue="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Contacts Integration">
+        <EditTextPreference
+            android:key="pref_contacts_backend_url"
+            android:title="Backend URL"
+            android:summary="e.g. https://administracao-social.gabrielmedeirosn05.workers.dev"
+            android:defaultValue="https://administracao-social.gabrielmedeirosn05.workers.dev" />
+        <EditTextPreference
+            android:key="pref_contacts_api_token"
+            android:title="API Token"
+            android:summary="Keyboard API token configured in the Worker"
+            android:defaultValue="" />
     </PreferenceCategory>
 </PreferenceScreen>
 

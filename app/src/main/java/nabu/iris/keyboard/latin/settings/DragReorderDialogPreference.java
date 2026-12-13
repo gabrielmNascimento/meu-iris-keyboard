@@ -25,6 +25,7 @@ public final class DragReorderDialogPreference extends DialogPreference {
     private Switch mSwitchGif;
     private Switch mSwitchEmoji;
     private Switch mSwitchSettings;
+    private Switch mSwitchContacts;
 
     public DragReorderDialogPreference(final Context context, final AttributeSet attrs) {
         super(context, attrs);
@@ -49,6 +50,7 @@ public final class DragReorderDialogPreference extends DialogPreference {
         mSwitchGif = (Switch) view.findViewById(R.id.switch_gif);
         mSwitchEmoji = (Switch) view.findViewById(R.id.switch_emoji);
         mSwitchSettings = (Switch) view.findViewById(R.id.switch_settings);
+        mSwitchContacts = (Switch) view.findViewById(R.id.switch_contacts);
 
         int accentColor = getContext().getResources().getColor(R.color.settings_accent);
         int cardColor = getContext().getResources().getColor(R.color.settings_card_bg);
@@ -61,6 +63,7 @@ public final class DragReorderDialogPreference extends DialogPreference {
         styleSwitch(mSwitchGif, accentColor, cardColor, strokeColor);
         styleSwitch(mSwitchEmoji, accentColor, cardColor, strokeColor);
         styleSwitch(mSwitchSettings, accentColor, cardColor, strokeColor);
+        styleSwitch(mSwitchContacts, accentColor, cardColor, strokeColor);
 
         return view;
     }
@@ -121,6 +124,9 @@ public final class DragReorderDialogPreference extends DialogPreference {
         if (mSwitchSettings != null) {
             mSwitchSettings.setChecked(prefs.getBoolean("pref_utility_show_settings", true));
         }
+        if (mSwitchContacts != null) {
+            mSwitchContacts.setChecked(prefs.getBoolean("pref_utility_show_contacts", true));
+        }
     }
 
     @Override
@@ -154,6 +160,9 @@ public final class DragReorderDialogPreference extends DialogPreference {
             }
             if (mSwitchSettings != null) {
                 editor.putBoolean("pref_utility_show_settings", mSwitchSettings.isChecked());
+            }
+            if (mSwitchContacts != null) {
+                editor.putBoolean("pref_utility_show_contacts", mSwitchContacts.isChecked());
             }
             editor.apply();
 

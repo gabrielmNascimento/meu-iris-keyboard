@@ -135,6 +135,7 @@
     <string name="pref_utility_background_color_title">Toolbar Background Color</string>
     <string name="pref_clip_suggestion_timeout_title">Clipboard Suggestion Timeout</string>
     <string name="pref_clip_suggestion_timeout_summary">Time in seconds before clipboard suggestions disappear (default: 60)</string>
+    <string name="pref_utility_show_contacts_title">Show Contacts button</string>
 
     <!-- Backup and Restore Settings -->
     <string name="backup_restore_title">Backup &amp; Restore</string>

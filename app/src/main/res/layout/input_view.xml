@@ -183,6 +183,18 @@
                 android:contentDescription="Open Emoji Panel" />
 
             <ImageView
+                android:id="@+id/tb_contacts_btn"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_contacts"
+                android:padding="7dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Open Contacts Panel" />
+
+            <ImageView
                 android:id="@+id/tb_gif_btn"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -240,6 +252,14 @@
             android:id="@+id/emoji_panel_stub"
             android:inflatedId="@+id/emoji_panel"
             android:layout="@layout/panel_emoji"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Contacts Panel Stub -->
+        <ViewStub
+            android:id="@+id/contacts_panel_stub"
+            android:inflatedId="@+id/contacts_panel"
+            android:layout="@layout/panel_contacts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 

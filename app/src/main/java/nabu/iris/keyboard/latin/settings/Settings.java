@@ -90,9 +90,12 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String PREF_UTILITY_SHOW_CLIPBOARD = "pref_utility_show_clipboard";
     public static final String PREF_UTILITY_SHOW_AI = "pref_utility_show_ai";
     public static final String PREF_UTILITY_SHOW_SETTINGS = "pref_utility_show_settings";
+    public static final String PREF_UTILITY_SHOW_CONTACTS = "pref_utility_show_contacts";
     public static final String PREF_UTILITY_BUTTON_ORDER = "pref_utility_button_order";
     public static final String PREF_UTILITY_BACKGROUND_COLOR = "pref_utility_background_color";
     public static final String PREF_CLIP_SUGGESTION_TIMEOUT = "pref_clip_suggestion_timeout";
+    public static final String PREF_CONTACTS_BACKEND_URL = "pref_contacts_backend_url";
+    public static final String PREF_CONTACTS_API_TOKEN = "pref_contacts_api_token";
 
     private static final float UNDEFINED_PREFERENCE_VALUE_FLOAT = -1.0f;
     private static final int UNDEFINED_PREFERENCE_VALUE_INT = -1;
@@ -169,6 +172,8 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
                     case PREF_ENABLED_SUBTYPES:
                     case PREF_EMOJI_LIST:
                     case PREF_UTILITY_BUTTON_ORDER:
+                    case PREF_CONTACTS_BACKEND_URL:
+                    case PREF_CONTACTS_API_TOKEN:
                         Log.i(TAG, "Loading restriction: " + key + "=" + appRestrictions.getString(key));
                         prefsEditor.putString(key, appRestrictions.getString(key));
                         break;
@@ -191,6 +196,7 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
                     case PREF_UTILITY_SHOW_KEYS:
                     case PREF_UTILITY_SHOW_CLIPBOARD:
                     case PREF_UTILITY_SHOW_AI:
+                    case PREF_UTILITY_SHOW_CONTACTS:
                     case PREF_UTILITY_SHOW_SETTINGS:
                         Log.i(TAG, "Loading restriction: " + key + "=" + appRestrictions.getBoolean(key));
                         prefsEditor.putBoolean(key, appRestrictions.getBoolean(key));
@@ -559,11 +565,25 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
         return prefs.getBoolean(PREF_UTILITY_SHOW_SETTINGS, true);
     }
 
+    public static boolean readUtilityShowContacts(final SharedPreferences prefs) {
+        return prefs.getBoolean(PREF_UTILITY_SHOW_CONTACTS, true);
+    }
+
     public static String readUtilityButtonOrder(final SharedPreferences prefs) {
         return prefs.getString(PREF_UTILITY_BUTTON_ORDER, "keys,clipboard,ai,emoji,settings");
     }
 
     public static int readUtilityBackgroundColor(final SharedPreferences prefs, final int defaultColor) {
         return prefs.getInt(PREF_UTILITY_BACKGROUND_COLOR, defaultColor);
+    }
+
+    public static String readContactsBackendUrl(final SharedPreferences prefs) {
+        String url = prefs.getString(PREF_CONTACTS_BACKEND_URL,
+                "https://administracao-social.gabrielmedeirosn05.workers.dev");
+        return url == null ? "" : url;
+    }
+
+    public static String readContactsApiToken(final SharedPreferences prefs) {
+        return prefs.getString(PREF_CONTACTS_API_TOKEN, "");
     }
 }
