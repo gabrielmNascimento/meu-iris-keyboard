@@ -166,6 +166,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingTop="2dp"
-            android:paddingBottom="2dp" />
+            android:paddingBottom="16dp" />
     </ScrollView>
 </LinearLayout>

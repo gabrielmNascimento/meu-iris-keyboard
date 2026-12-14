@@ -29,7 +29,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_gravity="bottom">
+        android:layout_gravity="bottom"
+        android:fitsSystemWindows="true">
 
         <!-- Word Completion Suggestion Bar (Samsung-style) -->
         <LinearLayout
