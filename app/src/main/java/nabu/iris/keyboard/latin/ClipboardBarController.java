@@ -645,6 +645,15 @@ public final class ClipboardBarController {
         }
     }
 
+    /** English autocorrect on word boundary; returns true if it fixed the word. */
+    public boolean maybeAutocorrectWord() {
+        return mWordSuggestionHelper != null && mWordSuggestionHelper.maybeAutocorrect();
+    }
+
+    public void noteCommittedWordForSuggestions() {
+        if (mWordSuggestionHelper != null) mWordSuggestionHelper.noteCommittedWord();
+    }
+
     public void hideWordSuggestions() {
         if (mWordSuggestionHelper != null) {
             mWordSuggestionHelper.hide();

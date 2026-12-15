@@ -838,6 +838,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 && mClipboardBarController.onPinyinCodeInput(codePoint)) {
             return;
         }
+        // English autocorrect: fix obvious typos at word boundaries before
+        // the separator (space/enter/punctuation) commits. Pinyin already
+        // returned above in its subtype.
+        if (mClipboardBarController != null
+                && (codePoint == Constants.CODE_SPACE
+                        || codePoint == Constants.CODE_ENTER
+                        || codePoint == Constants.CODE_PERIOD
+                        || codePoint == Constants.CODE_COMMA
+                        || codePoint == 39 || codePoint == '?'
+                        || codePoint == '!' || codePoint == ';'
+                        || codePoint == ':')) {
+            if (mClipboardBarController.maybeAutocorrectWord()) {
+                mClipboardBarController.noteCommittedWordForSuggestions();
+            }
+        }
         if (codePoint == Constants.CODE_PASTE && mClipboardBarController != null) {
             if (mClipboardBarController.isShown()) {
                 mClipboardBarController.hide();
@@ -889,6 +904,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mClipboardBarController != null
                 && mClipboardBarController.onPinyinTextInput(rawText)) {
             return;
+        }
+        if (mClipboardBarController != null && rawText != null
+                && rawText.length() > 0
+                && !Character.isLetter(rawText.charAt(rawText.length() - 1))) {
+            mClipboardBarController.maybeAutocorrectWord();
         }
         // TODO: have the keyboard pass the correct key code when we need it.
         final Event event = Event.createSoftwareTextEvent(rawText, Constants.CODE_OUTPUT_TEXT);
