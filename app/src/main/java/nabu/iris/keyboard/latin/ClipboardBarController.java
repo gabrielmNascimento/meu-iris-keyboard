@@ -81,6 +81,7 @@ public final class ClipboardBarController {
     // Sub-panel helpers (Lazy loaded)
     private final ClipboardSuggestionHelper mSuggestionHelper;
     private final WordSuggestionHelper mWordSuggestionHelper;
+    private final PinyinHelper mPinyinHelper;
     private ClipboardPanelHelper mClipboardPanelHelper;
     private AiPanelHelper mAiPanelHelper;
     private AiSettingsHelper mAiSettingsHelper;
@@ -136,6 +137,7 @@ public final class ClipboardBarController {
         // Initialize suggestion helper (uses toolbar chip)
         mSuggestionHelper = new ClipboardSuggestionHelper(this, inputView);
         mWordSuggestionHelper = new WordSuggestionHelper(this, inputView);
+        mPinyinHelper = new PinyinHelper(this, inputView);
         IntentFilter savedPhrasesFilter = new IntentFilter(ACTION_SAVED_PHRASES_UPDATED);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             mContext.registerReceiver(mSavedPhrasesReceiver, savedPhrasesFilter,
@@ -647,11 +649,38 @@ public final class ClipboardBarController {
         if (mWordSuggestionHelper != null) {
             mWordSuggestionHelper.hide();
         }
+        if (mPinyinHelper != null) {
+            mPinyinHelper.hide();
+        }
     }
 
     public void showWordSuggestionsForField() {
         if (mWordSuggestionHelper != null) {
             mWordSuggestionHelper.showForField();
+        }
+        if (mPinyinHelper != null) {
+            mPinyinHelper.showForField();
+        }
+    }
+
+    /** Pinyin subtype key interception. Returns true when consumed. */
+    public boolean onPinyinCodeInput(int codePoint) {
+        return mPinyinHelper != null && mPinyinHelper.onCodeInput(codePoint);
+    }
+
+    public boolean onPinyinTextInput(String rawText) {
+        return mPinyinHelper != null && mPinyinHelper.onTextInput(rawText);
+    }
+
+    /** True while the pinyin subtype has a composing buffer (test/diagnostics). */
+    public boolean hasPinyinComposing() {
+        return mPinyinHelper != null && mPinyinHelper.hasComposing();
+    }
+
+    /** Called when the subtype changes so a stale pinyin buffer is dropped. */
+    public void onSubtypeChangedForPinyin() {
+        if (mPinyinHelper != null) {
+            mPinyinHelper.resetComposing();
         }
     }
 

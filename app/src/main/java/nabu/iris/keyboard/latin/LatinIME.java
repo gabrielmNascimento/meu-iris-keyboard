@@ -428,6 +428,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCurrentSubtypeChanged() {
         mInputLogic.onSubtypeChanged();
+        if (mClipboardBarController != null) {
+            mClipboardBarController.onSubtypeChangedForPinyin();
+        }
         loadKeyboard();
     }
 
@@ -829,6 +832,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 return;
             }
         }
+        // Pinyin subtype: buffer letters into a composing string and show
+        // Chinese candidates in the suggestion bar (see PinyinHelper).
+        if (mClipboardBarController != null
+                && mClipboardBarController.onPinyinCodeInput(codePoint)) {
+            return;
+        }
         if (codePoint == Constants.CODE_PASTE && mClipboardBarController != null) {
             if (mClipboardBarController.isShown()) {
                 mClipboardBarController.hide();
@@ -876,6 +885,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (mClipboardBarController.onTextInput(rawText)) {
                 return;
             }
+        }
+        if (mClipboardBarController != null
+                && mClipboardBarController.onPinyinTextInput(rawText)) {
+            return;
         }
         // TODO: have the keyboard pass the correct key code when we need it.
         final Event event = Event.createSoftwareTextEvent(rawText, Constants.CODE_OUTPUT_TEXT);

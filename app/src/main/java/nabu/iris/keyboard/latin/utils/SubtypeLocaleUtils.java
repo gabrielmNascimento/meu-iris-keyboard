@@ -124,6 +124,7 @@ public final class SubtypeLocaleUtils {
     private static final String LOCALE_UZBEK_UZBEKISTAN = "uz_UZ";
     private static final String LOCALE_VIETNAMESE = "vi";
     private static final String LOCALE_ZULU = "zu";
+    private static final String LOCALE_CHINESE_SIMPLIFIED = "zh_CN";
 
     private static final String[] sSupportedLocales = new String[] {
             LOCALE_ENGLISH_UNITED_STATES,
@@ -204,7 +205,8 @@ public final class SubtypeLocaleUtils {
             LOCALE_URDU,
             LOCALE_UZBEK_UZBEKISTAN,
             LOCALE_VIETNAMESE,
-            LOCALE_ZULU
+            LOCALE_ZULU,
+            LOCALE_CHINESE_SIMPLIFIED
     };
 
     /**
@@ -258,6 +260,7 @@ public final class SubtypeLocaleUtils {
     public static final String LAYOUT_TURKISH_F = "turkish_f";
     public static final String LAYOUT_URDU = "urdu";
     public static final String LAYOUT_UZBEK = "uzbek";
+    public static final String LAYOUT_PINYIN = "pinyin";
 
     /**
      * Get a list of all of the supported subtypes for a locale.
@@ -564,6 +567,12 @@ public final class SubtypeLocaleUtils {
                     addLayout(LAYOUT_QWERTY);
                     addLayout(LAYOUT_HCESAR, R.string.subtype_hcesar);
                     addGenericLayouts();
+                    break;
+                case LOCALE_CHINESE_SIMPLIFIED:
+                    // Pinyin: normal QWERTY letter keys, candidates via the
+                    // suggestion bar (see PinyinHelper). Layout set "pinyin"
+                    // resolves to keyboard_layout_set_pinyin.xml.
+                    addLayout(LAYOUT_PINYIN, R.string.subtype_pinyin);
                     break;
             }
             return mSubtypes;

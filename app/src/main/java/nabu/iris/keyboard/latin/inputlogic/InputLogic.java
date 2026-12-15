@@ -421,6 +421,7 @@ public final class InputLogic {
             case SubtypeLocaleUtils.LAYOUT_TELUGU:
             case SubtypeLocaleUtils.LAYOUT_THAI:
             case SubtypeLocaleUtils.LAYOUT_URDU:
+            case SubtypeLocaleUtils.LAYOUT_PINYIN:
                 return false;
             default:
                 return true;

@@ -160,7 +160,24 @@ public class RichInputMethodManager {
             } else {
                 mSubtypes = subtypes;
             }
+            // Samsung-style globe cycling: offer the Chinese Pinyin style
+            // alongside the user's normal keyboard(s) by default, so the globe
+            // key cycles Normal <-> Pinyin without any manual language setup.
+            // Seeded exactly once; removing Pinyin in Settings > Languages is
+            // respected (the "seeded" flag stays set, so it is not re-added).
+            ensurePinyinSubtypeAvailable(context);
             mCurrentSubtypeIndex = 0;
+        }
+
+        private void ensurePinyinSubtypeAvailable(final Context context) {
+            final Subtype pinyin = SubtypeLocaleUtils.getSubtype(
+                    "zh_CN", SubtypeLocaleUtils.LAYOUT_PINYIN, context.getResources());
+            if (pinyin == null) return;
+            if (mSubtypes.contains(pinyin)) return;
+            if (mPrefs.getBoolean("pref_pinyin_seeded", false)) return;
+            mSubtypes.add(pinyin);
+            mPrefs.edit().putBoolean("pref_pinyin_seeded", true).apply();
+            saveSubtypeListPref();
         }
 
         /**
