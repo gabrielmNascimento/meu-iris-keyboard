@@ -94,6 +94,21 @@
                 android:clickable="true"
                 android:focusable="true" />
 
+            <View
+                android:id="@+id/suggestion_divider_2"
+                android:layout_width="1dp"
+                android:layout_height="20dp" />
+
+            <TextView
+                android:id="@+id/suggestion_toggle_btn"
+                android:layout_width="44dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="⚙"
+                android:textSize="14sp"
+                android:clickable="true"
+                android:focusable="true" />
+
         </LinearLayout>
 
         <!-- Clipboard Suggestion Bar (Hidden by default) -->

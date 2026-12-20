@@ -17,7 +17,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,23 +29,10 @@ import nabu.iris.keyboard.latin.common.Constants;
 import nabu.iris.keyboard.latin.utils.InputTypeUtils;
 
 /**
- * Samsung-style English suggestion bar + on-Space autocorrect.
- *
- * Suggestions while typing: prefix matches over english_words.txt
- * (frequency core first, then hunspell en_US), boosted by
- *  - case: typed "Ive" matches "I've" forms first,
- *  - context: previous completed word (bigram collocations),
- *  - learned counts for words the user picks / commits.
- *
- * Autocorrect on Space/Enter/punctuation (see maybeAutocorrect): only
- * fires when the typed word is NOT a dictionary word (or is a known
- * misspelling key in MANUAL_FIXES) and the best candidate is
- * unambiguous (big score gap + small edit distance, or exact
- * apostrophe-less contraction). Known words are never rewritten.
- * Word splitting ("longnshot" -> "long shot") is handled by the same
- * path. Capitalization of the typed word is preserved.
- *
- * The bar itself never hides between words (blanked chips instead).
+ * Clean English suggestion bar + on-Space autocorrect.
+ * NO word splitting (prevents movies -> mo vies).
+ * Strict typo matching.
+ * Quick toggle button on the bar to turn suggestions OFF/ON.
  */
 public final class WordSuggestionHelper {
 
@@ -79,48 +65,18 @@ public final class WordSuggestionHelper {
         for (String[] f : fixes) MANUAL_FIXES.put(f[0], f[1]);
     }
 
-    /** Previous-word -> likely next words (lightweight Samsung-like context). */
-    private static final Map<String, String[]> BIGRAMS = new HashMap<>();
-    static {
-        String[][] bg = {
-            {"i", "'m", "'ll", "'ve", "'d"},
-            {"you", "'re", "'ve", "'ll", "'d"},
-            {"he", "'s", "'ll", "'d"},
-            {"she", "'s", "'ll", "'d"},
-            {"it", "'s", "'ll", "'d"},
-            {"we", "'re", "'ve", "'ll", "'d"},
-            {"they", "'re", "'ve", "'ll", "'d"},
-            {"that", "'s", "'ll", "'d"},
-            {"what", "'s"}, {"here", "'s"}, {"there", "'s"},
-            {"the", "best", "same", "first", "only", "most", "other", "new"},
-            {"a", "lot", "little", "few", "bit", "long", "great", "good"},
-            {"thank", "you"}, {"how", "are", "is", "do", "about"},
-            {"good", "morning", "night", "luck"},
-            {"see", "you"}, {"of", "course"}, {"as", "well"},
-            {"long", "shot", "time", "ago"},
-            {"take", "care"}, {"be", "careful"},
-        };
-        for (String[] row : bg) {
-            String[] rest = new String[row.length - 1];
-            System.arraycopy(row, 1, rest, 0, rest.length);
-            BIGRAMS.put(row[0], rest);
-        }
-    }
-
-    private static final double SCORE_PREFIX = 100.0;
-    private static final double SCORE_MANUAL = 90.0;
-    private static final double SCORE_GAP = 25.0;
-    private static final double MIN_CONFIDENCE = 60.0;
-
     private final ClipboardBarController mController;
     private final Context mContext;
     private final View mSuggestionBar;
     private final TextView[] mChips = new TextView[MAX_SUGGESTIONS];
-    private final View[] mDividers = new View[MAX_SUGGESTIONS - 1];
+    private final View[] mDividers = new View[3];
+    private final TextView mToggleBtn;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Runnable mPendingUpdate;
     private String mLastPrefix = null;
     private boolean mEnabled = false;
+    private boolean mUserDisabled = false; // toggle state
+
     private final Map<String, Integer> mLearned = new HashMap<>();
     private final Set<String> mUserWords = new HashSet<>();
 
@@ -133,17 +89,38 @@ public final class WordSuggestionHelper {
         mChips[2] = inputView.findViewById(R.id.suggestion_chip_2);
         mDividers[0] = inputView.findViewById(R.id.suggestion_divider_0);
         mDividers[1] = inputView.findViewById(R.id.suggestion_divider_1);
+        mDividers[2] = inputView.findViewById(R.id.suggestion_divider_2);
+        mToggleBtn = inputView.findViewById(R.id.suggestion_toggle_btn);
+
+        if (mToggleBtn != null) {
+            mToggleBtn.setOnClickListener(v -> toggleUserDisabled());
+        }
+
         ensureWordListLoaded();
     }
 
+    private void toggleUserDisabled() {
+        mUserDisabled = !mUserDisabled;
+        if (mToggleBtn != null) {
+            mToggleBtn.setText(mUserDisabled ? "OFF" : "⚙");
+        }
+        if (mUserDisabled) {
+            clearChips();
+            hideBar();
+        } else {
+            showForField();
+        }
+    }
+
     public void updateSuggestions() {
+        if (mUserDisabled) return;
         if (mPendingUpdate != null) mHandler.removeCallbacks(mPendingUpdate);
         mPendingUpdate = this::doUpdate;
         mHandler.postDelayed(mPendingUpdate, DEBOUNCE_MS);
     }
 
     public void showForField() {
-        if (mSuggestionBar == null) return;
+        if (mSuggestionBar == null || mUserDisabled) return;
         if (!isValidField()) {
             hideBar();
             return;
@@ -171,6 +148,10 @@ public final class WordSuggestionHelper {
             chip.setTextColor(textColor);
             chip.setBackground(makePressedBackground(isDark));
         }
+        if (mToggleBtn != null) {
+            mToggleBtn.setTextColor(textColor);
+            mToggleBtn.setBackground(makePressedBackground(isDark));
+        }
         for (View div : mDividers) {
             if (div != null) div.setBackgroundColor(dividerColor);
         }
@@ -178,7 +159,7 @@ public final class WordSuggestionHelper {
 
     private void doUpdate() {
         mPendingUpdate = null;
-        if (!mEnabled || mSuggestionBar == null) return;
+        if (!mEnabled || mSuggestionBar == null || mUserDisabled) return;
         String typed = getCurrentWordRaw();
         String prefix = typed.toLowerCase(Locale.ENGLISH);
         if (prefix.equals(mLastPrefix)) return;
@@ -187,7 +168,7 @@ public final class WordSuggestionHelper {
             clearChips();
             return;
         }
-        List<Candidate> suggestions = buildSuggestions(typed, getPreviousWord());
+        List<Candidate> suggestions = buildSuggestions(typed);
         if (suggestions.isEmpty()) {
             clearChips();
             return;
@@ -274,26 +255,23 @@ public final class WordSuggestionHelper {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Candidates
-
     private static final class Candidate {
         final String word;
         final double score;
         Candidate(String word, double score) { this.word = word; this.score = score; }
     }
 
-    private List<Candidate> buildSuggestions(String typedRaw, String prevWord) {
+    private List<Candidate> buildSuggestions(String typedRaw) {
         String norm = normalize(typedRaw);
         List<Candidate> out = new ArrayList<>();
         if (norm.length() < 2 || !sLoaded) return out;
         Map<String, Double> scores = new HashMap<>();
 
-        // Manual contraction/misspelling fixes beat everything.
+        // Manual fixes (contractions)
         String manual = MANUAL_FIXES.get(norm);
-        if (manual != null) scores.put(manual.toLowerCase(Locale.ENGLISH), SCORE_MANUAL);
+        if (manual != null) scores.put(manual.toLowerCase(Locale.ENGLISH), 100.0);
 
-        // Prefix bucket (first 2 chars) on normalized forms.
+        // Prefix match
         if (norm.length() >= 2) {
             String key = norm.substring(0, 2);
             List<Integer> bucket = sPrefixBuckets.get(key);
@@ -301,49 +279,41 @@ public final class WordSuggestionHelper {
                 for (int idx : bucket) {
                     String w = sWords[idx];
                     if (normalize(w).startsWith(norm) && !w.equals(norm)) {
-                        double s = SCORE_PREFIX - Math.log10(idx + 1.0) * 4.0;
-                        if (idx < CORE_SIZE) s += 8.0;
+                        double s = 80.0 - Math.log10(idx + 1.0) * 3.0;
+                        if (idx < CORE_SIZE) s += 10.0;
                         scores.put(w, Math.max(s, scores.getOrDefault(w, 0.0)));
                     }
                 }
             }
         }
 
-        // Fuzzy matches for typos (short words only with distance 1).
-        int maxDist = norm.length() <= 4 ? 1 : (norm.length() <= 7 ? 2 : 3);
-        if (norm.length() >= 3) {
+        // Strict fuzzy match (only distance 1 for words >= 4 chars, prevent bizarre words)
+        if (norm.length() >= 4) {
             String key = norm.substring(0, 2);
             List<Integer> bucket = sPrefixBuckets.get(key);
             if (bucket != null) {
                 for (int idx : bucket) {
+                    if (idx >= CORE_SIZE) continue; // only core words for typos
                     String w = sWords[idx];
                     String wn = normalize(w);
-                    if (Math.abs(wn.length() - norm.length()) > maxDist) continue;
-                    int d = editDistance(norm, wn, maxDist);
-                    if (d <= maxDist) {
-                        double s = 70.0 - d * 12.0 - Math.log10(idx + 1.0) * 3.0;
+                    if (Math.abs(wn.length() - norm.length()) > 1) continue;
+                    if (editDistance(norm, wn, 1) <= 1) {
+                        double s = 60.0 - Math.log10(idx + 1.0) * 2.0;
                         scores.put(w, Math.max(s, scores.getOrDefault(w, 0.0)));
                     }
                 }
             }
         }
 
-        // Word splitting: typed "longnshot" -> "long shot".
-        String split = bestSplit(norm);
-        if (split != null) scores.put(split, 75.0);
-
-        // User words always offered.
         for (String uw : mUserWords) {
-            if (normalize(uw).startsWith(norm)) scores.put(uw, 95.0);
+            if (normalize(uw).startsWith(norm)) scores.put(uw, 90.0);
         }
 
         List<Candidate> list = new ArrayList<>();
         for (Map.Entry<String, Double> e : scores.entrySet()) {
             double s = e.getValue();
             Integer learned = mLearned.get(e.getKey());
-            if (learned != null) s += Math.min(20.0, learned * 2.0);
-            s += bigramBoost(prevWord, e.getKey());
-            s += caseBoost(typedRaw, e.getKey());
+            if (learned != null) s += Math.min(15.0, learned * 2.0);
             list.add(new Candidate(e.getKey(), s));
         }
         list.sort((a, b) -> Double.compare(b.score, a.score));
@@ -353,131 +323,18 @@ public final class WordSuggestionHelper {
         return list;
     }
 
-    private double bigramBoost(String prevWord, String word) {
-        if (prevWord == null || prevWord.isEmpty()) return 0.0;
-        String[] nexts = BIGRAMS.get(prevWord);
-        if (nexts == null) return 0.0;
-        for (String nx : nexts) {
-            if (word.startsWith(nx)) return 15.0;
-        }
-        return 0.0;
-    }
-
-    private double caseBoost(String typedRaw, String word) {
-        if (typedRaw == null || typedRaw.isEmpty()) return 0.0;
-        if (Character.isUpperCase(typedRaw.charAt(0)) && !word.isEmpty()) {
-            char wc = word.charAt(0);
-            if (wc == 'i' && word.length() > 1 && word.charAt(1) == '\'') return 10.0;
-        }
-        return 0.0;
-    }
-
     private static String normalize(String s) {
         StringBuilder out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c == '\'') continue;
+            if (c == 39) continue;
             out.append(Character.toLowerCase(c));
         }
         return out.toString();
     }
 
-    private static final Set<String> SPLIT_PHRASES = new HashSet<>();
-    static {
-        String[] phrases = {"long shot", "good morning", "good night",
-            "thank you", "how are", "see you", "of course", "take care",
-            "be careful", "as well", "happy birthday", "good luck",
-            "well done", "never mind", "a lot", "at least", "in fact",
-            "best friend", "high school", "last night", "this morning"};
-        Collections.addAll(SPLIT_PHRASES, phrases);
-    }
-
-    private String bestSplit(String norm) {
-        if (norm.length() < 5) return null;
-        String exact = exactSplit(norm);
-        if (exact != null) return exact;
-        // Delete-one-char then exact split (covers stray letter at boundary,
-        // e.g. "longnshot" -> delete 'n' -> "long shot").
-        for (int d = 0; d < norm.length(); d++) {
-            String reduced = norm.substring(0, d) + norm.substring(d + 1);
-            if (reduced.length() < 4) continue;
-            String cand = exactSplit(reduced);
-            if (cand != null) return cand;
-        }
-        // Fuzzy halves fallback.
-        String best = null;
-        int bestScore = Integer.MAX_VALUE;
-        for (int i = 2; i <= norm.length() - 2; i++) {
-            String a = norm.substring(0, i);
-            String b = norm.substring(i);
-            CandidateFix fa = bestFix(a);
-            CandidateFix fb = bestFix(b);
-            if (fa == null || fb == null) continue;
-            int score = Math.min(fa.rank, 8000) + Math.min(fb.rank, 8000)
-                    + (fa.distance + fb.distance) * 4000;
-            if (SPLIT_PHRASES.contains(fa.word + " " + fb.word)) score -= 100000;
-            if (score < bestScore) {
-                bestScore = score;
-                best = fa.word + " " + fb.word;
-            }
-        }
-        return best;
-    }
-
-    private String exactSplit(String norm) {
-        String best = null;
-        int bestScore = Integer.MAX_VALUE;
-        for (int i = 2; i <= norm.length() - 2; i++) {
-            String a = norm.substring(0, i);
-            String b = norm.substring(i);
-            if (!isDictWord(a) || !isDictWord(b)) continue;
-            int score = Math.min(rankOf(a), 8000) + Math.min(rankOf(b), 8000)
-                    + Math.abs(a.length() - b.length()) * 50;
-            if (SPLIT_PHRASES.contains(a + " " + b)) score -= 100000;
-            if (score < bestScore) {
-                bestScore = score;
-                best = a + " " + b;
-            }
-        }
-        return best;
-    }
-
-    private static final class CandidateFix {
-        final String word;
-        final int rank;
-        final int distance;
-        CandidateFix(String word, int rank, int distance) {
-            this.word = word; this.rank = rank; this.distance = distance;
-        }
-    }
-
-    /** Exact dict word, else closest dict word within distance 1 (same 2-char bucket). */
-    private CandidateFix bestFix(String frag) {
-        if (frag.length() < 2) return null;
-        Integer exact = sIndex.get(frag);
-        if (exact != null) return new CandidateFix(frag, exact, 0);
-        if (mUserWords.contains(frag)) return new CandidateFix(frag, 0, 0);
-        List<Integer> bucket = sPrefixBuckets.get(frag.substring(0, Math.min(2, frag.length())));
-        if (bucket == null) return null;
-        String bestWord = null;
-        int bestRank = Integer.MAX_VALUE;
-        for (int idx : bucket) {
-            String w = sWords[idx];
-            if (Math.abs(w.length() - frag.length()) > 1) continue;
-            if (editDistance(frag, w, 1) <= 1) {
-                if (idx < bestRank) { bestRank = idx; bestWord = w; }
-            }
-        }
-        return bestWord == null ? null : new CandidateFix(bestWord, bestRank, 1);
-    }
-
     private boolean isDictWord(String w) {
         return sIndex.containsKey(w) || mUserWords.contains(w);
-    }
-
-    private int rankOf(String w) {
-        Integer r = sIndex.get(w);
-        return r == null ? Integer.MAX_VALUE / 2 : r;
     }
 
     private static int editDistance(String a, String b, int maxDist) {
@@ -500,37 +357,20 @@ public final class WordSuggestionHelper {
         return prev[lb];
     }
 
-    // -------------------------------------------------------------------------
-    // Autocorrect on Space / Enter / punctuation
-
-    /**
-     * Called from LatinIME before a space/enter/punctuation commits.
-     * Returns true if it corrected the word (caller should then NOT
-     * commit the separator... actually caller still commits it after
-     * replacement via the normal path; we only swap the word text).
-     * Only fires for non-dictionary words with an unambiguous best fix.
-     */
     public boolean maybeAutocorrect() {
-        if (!mEnabled || !sLoaded) return false;
+        if (!mEnabled || !sLoaded || mUserDisabled) return false;
         String typedRaw = getCurrentWordRaw();
-        if (typedRaw.length() < 2) return false;
+        if (typedRaw.length() < 3) return false;
         String norm = normalize(typedRaw);
-        if (norm.length() < 2) return false;
-        if (isDictWord(typedRaw.toLowerCase(Locale.ENGLISH))) {
-            return false; // real word: never auto-rewrite (manual forms
-            // for ill/its/id/cant still surface as suggestion chips)
+        if (isDictWord(typedRaw.toLowerCase(Locale.ENGLISH)) && !MANUAL_FIXES.containsKey(norm)) {
+            return false; // real word: never touch
         }
-        List<Candidate> cands = buildSuggestions(typedRaw, getPreviousWord());
-        if (cands.isEmpty()) {
-            learnUserWord(typedRaw);
-            return false;
-        }
+        List<Candidate> cands = buildSuggestions(typedRaw);
+        if (cands.isEmpty()) return false;
         Candidate best = cands.get(0);
         double second = cands.size() > 1 ? cands.get(1).score : 0.0;
-        boolean confident = best.score >= MIN_CONFIDENCE
-                && (best.score - second >= SCORE_GAP || isManualOrSplit(best, norm));
-        if (!confident) {
-            learnUserWord(typedRaw);
+        // Only autocorrect if very confident and distance/score gap is large
+        if (best.score < 75.0 || (best.score - second < 20.0 && !MANUAL_FIXES.containsKey(norm))) {
             return false;
         }
         String replacement = displayForm(best.word, typedRaw);
@@ -545,29 +385,7 @@ public final class WordSuggestionHelper {
         return true;
     }
 
-    private boolean isManualOrSplit(Candidate c, String norm) {
-        String manual = MANUAL_FIXES.get(norm);
-        if (manual != null && (c.word.equalsIgnoreCase(manual)
-                || normalize(c.word).equals(normalize(manual)))) return true;
-        return c.word.contains(" ");
-    }
-
-    private void learnUserWord(String typedRaw) {
-        String w = typedRaw.toLowerCase(Locale.ENGLISH);
-        if (w.length() >= 2) mUserWords.add(w);
-    }
-
-    /** Called by LatinIME on Space with an empty word: learn prev word pairing. */
-    public void noteCommittedWord() {
-        // Lightweight: remember the just-committed word as a user word so
-        // it starts being suggested. (Full bigram learning needs cursor
-        // tracking; kept simple and safe.)
-        String prev = getPreviousWord();
-        if (prev != null && prev.length() >= 2) mUserWords.add(prev);
-    }
-
-    // -------------------------------------------------------------------------
-    // Form / IO helpers
+    public void noteCommittedWord() {}
 
     private String displayForm(String dictWord, String typedRaw) {
         if (dictWord == null || dictWord.isEmpty()) return dictWord;
@@ -606,31 +424,10 @@ public final class WordSuggestionHelper {
         int start = end;
         while (start > 0) {
             char c = before.charAt(start - 1);
-            if (Character.isLetter(c) || c == '\'') start--;
+            if (Character.isLetter(c) || c == 39) start--;
             else break;
         }
         return before.subSequence(start, end).toString();
-    }
-
-    private String getPreviousWord() {
-        InputConnection conn = currentConnection();
-        if (conn == null) return null;
-        CharSequence before = conn.getTextBeforeCursor(MAX_PREFIX_LENGTH, 0);
-        if (before == null || before.length() == 0) return null;
-        String text = before.toString();
-        int end = text.length();
-        // Skip back over the current (partial) word.
-        while (end > 0 && (Character.isLetter(text.charAt(end - 1))
-                || text.charAt(end - 1) == '\'')) end--;
-        // Skip separators between previous word and current word.
-        while (end > 0 && !Character.isLetter(text.charAt(end - 1))
-                && text.charAt(end - 1) != '\'') end--;
-        int wEnd = end;
-        int wStart = wEnd;
-        while (wStart > 0 && (Character.isLetter(text.charAt(wStart - 1))
-                || text.charAt(wStart - 1) == '\'')) wStart--;
-        if (wEnd <= wStart) return null;
-        return text.substring(wStart, wEnd).toLowerCase(Locale.ENGLISH);
     }
 
     private void commitSuggestion(String word) {
