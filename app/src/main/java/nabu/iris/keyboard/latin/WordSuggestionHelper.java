@@ -29,10 +29,11 @@ import nabu.iris.keyboard.latin.common.Constants;
 import nabu.iris.keyboard.latin.utils.InputTypeUtils;
 
 /**
- * Clean English suggestion bar + on-Space autocorrect.
- * NO word splitting (prevents movies -> mo vies).
- * Strict typo matching.
- * Quick toggle button on the bar to turn suggestions OFF/ON.
+ * Samsung-style + Smart Context English suggestion bar & Autocorrect.
+ * - ZERO word splitting (movies, girls, happened, loading stay intact).
+ * - Smart shortcut expansion (e.g. "y" -> "you" when followed by doing/are/mean).
+ * - Personal typing cache learning (adapts to your style).
+ * - Quick toggle button (⚙/OFF) on the bar.
  */
 public final class WordSuggestionHelper {
 
@@ -46,6 +47,23 @@ public final class WordSuggestionHelper {
     private static Map<String, List<Integer>> sPrefixBuckets = new HashMap<>();
     private static boolean sLoaded = false;
     private static final Object sLock = new Object();
+
+    // Smart context shortcuts (e.g. "y" -> "you" before doing/are/mean)
+    private static final Map<String, String> SHORTCUTS = new HashMap<>();
+    private static final Set<String> SHORTCUT_TRIGGERS = new HashSet<>();
+    static {
+        SHORTCUTS.put("y", "you");
+        SHORTCUTS.put("u", "you");
+        SHORTCUTS.put("r", "are");
+        SHORTCUTS.put("ur", "your");
+        SHORTCUTS.put("im", "I'm");
+        SHORTCUTS.put("ive", "I've");
+        SHORTCUTS.put("dont", "don't");
+        SHORTCUTS.put("cant", "can't");
+
+        String[] nexts = {"doing", "are", "mean", "want", "know", "think", "got", "can", "will", "should", "would", "have", "had", "say", "said", "good", "well"};
+        for (String n : nexts) SHORTCUT_TRIGGERS.add(n);
+    }
 
     private static final Map<String, String> MANUAL_FIXES = new HashMap<>();
     static {
@@ -75,7 +93,7 @@ public final class WordSuggestionHelper {
     private Runnable mPendingUpdate;
     private String mLastPrefix = null;
     private boolean mEnabled = false;
-    private boolean mUserDisabled = false; // toggle state
+    private boolean mUserDisabled = false;
 
     private final Map<String, Integer> mLearned = new HashMap<>();
     private final Set<String> mUserWords = new HashSet<>();
@@ -95,7 +113,6 @@ public final class WordSuggestionHelper {
         if (mToggleBtn != null) {
             mToggleBtn.setOnClickListener(v -> toggleUserDisabled());
         }
-
         ensureWordListLoaded();
     }
 
@@ -164,7 +181,7 @@ public final class WordSuggestionHelper {
         String prefix = typed.toLowerCase(Locale.ENGLISH);
         if (prefix.equals(mLastPrefix)) return;
         mLastPrefix = prefix;
-        if (prefix.length() < 2) {
+        if (prefix.length() < 1) {
             clearChips();
             return;
         }
@@ -264,16 +281,20 @@ public final class WordSuggestionHelper {
     private List<Candidate> buildSuggestions(String typedRaw) {
         String norm = normalize(typedRaw);
         List<Candidate> out = new ArrayList<>();
-        if (norm.length() < 2 || !sLoaded) return out;
+        if (norm.length() < 1 || !sLoaded) return out;
         Map<String, Double> scores = new HashMap<>();
 
-        // Manual fixes (contractions)
+        // Manual fixes
         String manual = MANUAL_FIXES.get(norm);
         if (manual != null) scores.put(manual.toLowerCase(Locale.ENGLISH), 100.0);
 
+        // Shortcut check
+        String sc = SHORTCUTS.get(norm);
+        if (sc != null) scores.put(sc.toLowerCase(Locale.ENGLISH), 95.0);
+
         // Prefix match
-        if (norm.length() >= 2) {
-            String key = norm.substring(0, 2);
+        if (norm.length() >= 1) {
+            String key = norm.substring(0, Math.min(2, norm.length()));
             List<Integer> bucket = sPrefixBuckets.get(key);
             if (bucket != null) {
                 for (int idx : bucket) {
@@ -287,18 +308,18 @@ public final class WordSuggestionHelper {
             }
         }
 
-        // Strict fuzzy match (only distance 1 for words >= 4 chars, prevent bizarre words)
+        // Strict typo match (distance 1 for words >= 4 chars)
         if (norm.length() >= 4) {
             String key = norm.substring(0, 2);
             List<Integer> bucket = sPrefixBuckets.get(key);
             if (bucket != null) {
                 for (int idx : bucket) {
-                    if (idx >= CORE_SIZE) continue; // only core words for typos
+                    if (idx >= CORE_SIZE) continue;
                     String w = sWords[idx];
                     String wn = normalize(w);
                     if (Math.abs(wn.length() - norm.length()) > 1) continue;
                     if (editDistance(norm, wn, 1) <= 1) {
-                        double s = 60.0 - Math.log10(idx + 1.0) * 2.0;
+                        double s = 50.0 - Math.log10(idx + 1.0) * 2.0;
                         scores.put(w, Math.max(s, scores.getOrDefault(w, 0.0)));
                     }
                 }
@@ -360,32 +381,74 @@ public final class WordSuggestionHelper {
     public boolean maybeAutocorrect() {
         if (!mEnabled || !sLoaded || mUserDisabled) return false;
         String typedRaw = getCurrentWordRaw();
-        if (typedRaw.length() < 3) return false;
+        if (typedRaw.length() < 1) return false;
         String norm = normalize(typedRaw);
+
+        // Smart context shortcut expansion (e.g. "y" -> "you" if next word makes sense)
+        String expansion = SHORTCUTS.get(norm);
+        if (expansion != null) {
+            // Check if next word or user intent triggers it
+            String nextW = getNextOrPreviousWordContext();
+            if (nextW != null && SHORTCUT_TRIGGERS.contains(nextW)) {
+                applyReplacement(typedRaw, expansion);
+                return true;
+            }
+        }
+
         if (isDictWord(typedRaw.toLowerCase(Locale.ENGLISH)) && !MANUAL_FIXES.containsKey(norm)) {
-            return false; // real word: never touch
+            return false;
         }
         List<Candidate> cands = buildSuggestions(typedRaw);
         if (cands.isEmpty()) return false;
         Candidate best = cands.get(0);
         double second = cands.size() > 1 ? cands.get(1).score : 0.0;
-        // Only autocorrect if very confident and distance/score gap is large
-        if (best.score < 75.0 || (best.score - second < 20.0 && !MANUAL_FIXES.containsKey(norm))) {
+        if (best.score < 80.0 || (best.score - second < 25.0 && !MANUAL_FIXES.containsKey(norm))) {
             return false;
         }
         String replacement = displayForm(best.word, typedRaw);
         if (replacement.equalsIgnoreCase(typedRaw)) return false;
+        applyReplacement(typedRaw, replacement);
+        return true;
+    }
+
+    private void applyReplacement(String typedRaw, String replacement) {
         InputConnection conn = currentConnection();
-        if (conn == null) return false;
+        if (conn == null) return;
         conn.beginBatchEdit();
         conn.deleteSurroundingText(typedRaw.length(), 0);
         conn.commitText(replacement, 1);
         conn.endBatchEdit();
         mLastPrefix = null;
-        return true;
+        // Learn user preference
+        String lowered = replacement.toLowerCase(Locale.ENGLISH);
+        mUserWords.add(lowered);
+        Integer cur = mLearned.get(lowered);
+        mLearned.put(lowered, cur == null ? 1 : cur + 1);
     }
 
-    public void noteCommittedWord() {}
+    public void noteCommittedWord() {
+        String typed = getCurrentWordRaw();
+        if (typed != null && typed.length() >= 2) {
+            mUserWords.add(typed.toLowerCase(Locale.ENGLISH));
+        }
+    }
+
+    private String getNextOrPreviousWordContext() {
+        InputConnection conn = currentConnection();
+        if (conn == null) return null;
+        CharSequence before = conn.getTextBeforeCursor(20, 0);
+        if (before == null || before.length() == 0) return null;
+        String text = before.toString();
+        // Extract last completed word before current partial word
+        int i = text.length() - 1;
+        while (i >= 0 && (Character.isLetter(text.charAt(i)) || text.charAt(i) == 39)) i--;
+        while (i >= 0 && !Character.isLetter(text.charAt(i))) i--;
+        int end = i + 1;
+        while (i >= 0 && (Character.isLetter(text.charAt(i)) || text.charAt(i) == 39)) i--;
+        int start = i + 1;
+        if (end <= start) return null;
+        return text.substring(start, end).toLowerCase(Locale.ENGLISH);
+    }
 
     private String displayForm(String dictWord, String typedRaw) {
         if (dictWord == null || dictWord.isEmpty()) return dictWord;
@@ -437,6 +500,7 @@ public final class WordSuggestionHelper {
         String lowered = word.toLowerCase(Locale.ENGLISH);
         Integer cur = mLearned.get(lowered);
         mLearned.put(lowered, cur == null ? 1 : cur + 1);
+        mUserWords.add(lowered);
         conn.beginBatchEdit();
         conn.deleteSurroundingText(typed.length(), 0);
         conn.commitText(word + " ", 1);
