@@ -5,8 +5,10 @@
 package nabu.iris.keyboard.latin;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -29,10 +31,9 @@ import nabu.iris.keyboard.latin.common.Constants;
 import nabu.iris.keyboard.latin.utils.InputTypeUtils;
 
 /**
- * Clean English suggestion bar + Autocorrect + Independent Toggles.
- * - ZERO word splitting (movies, girls, happened stay intact).
- * - Separate toggles for Suggestions and Autocorrect.
- * - Clean UI hiding (bar goes GONE when disabled, no clutter).
+ * Clean English suggestion bar + Autocorrect + Settings menu toggles.
+ * - ZERO word splitting.
+ * - Toggles are in Keyboard Settings -> Preferences.
  */
 public final class WordSuggestionHelper {
 
@@ -85,15 +86,11 @@ public final class WordSuggestionHelper {
     private final Context mContext;
     private final View mSuggestionBar;
     private final TextView[] mChips = new TextView[MAX_SUGGESTIONS];
-    private final View[] mDividers = new View[3];
-    private final TextView mToggleBtn;
+    private final View[] mDividers = new View[2];
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Runnable mPendingUpdate;
     private String mLastPrefix = null;
     private boolean mEnabled = false;
-
-    // Toggle states: 0 = Both ON, 1 = Suggestions OFF / Autocorrect ON, 2 = Both OFF
-    private int mToggleState = 0;
 
     private final Map<String, Integer> mLearned = new HashMap<>();
     private final Set<String> mUserWords = new HashSet<>();
@@ -107,39 +104,31 @@ public final class WordSuggestionHelper {
         mChips[2] = inputView.findViewById(R.id.suggestion_chip_2);
         mDividers[0] = inputView.findViewById(R.id.suggestion_divider_0);
         mDividers[1] = inputView.findViewById(R.id.suggestion_divider_1);
-        mDividers[2] = inputView.findViewById(R.id.suggestion_divider_2);
-        mToggleBtn = inputView.findViewById(R.id.suggestion_toggle_btn);
 
-        if (mToggleBtn != null) {
-            mToggleBtn.setOnClickListener(v -> cycleToggleState());
-        }
         ensureWordListLoaded();
     }
 
-    private void cycleToggleState() {
-        mToggleState = (mToggleState + 1) % 3;
-        if (mToggleBtn != null) {
-            if (mToggleState == 0) mToggleBtn.setText("⚙ Sugg+Auto");
-            else if (mToggleState == 1) mToggleBtn.setText("💡 AutoOnly");
-            else mToggleBtn.setText("❌ OFF");
-        }
-        if (mToggleState == 2) {
-            clearChips();
-            hideBar();
-        } else {
-            showForField();
-        }
+    private boolean areSuggestionsEnabled() {
+        if (mContext == null) return true;
+        SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(mContext);
+        return prefs.getBoolean("pref_enable_word_suggestions", true);
+    }
+
+    private boolean isAutocorrectEnabled() {
+        if (mContext == null) return true;
+        SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(mContext);
+        return prefs.getBoolean("pref_enable_autocorrect", true);
     }
 
     public void updateSuggestions() {
-        if (mToggleState == 2 || mToggleState == 1) return; // 1 = Autocorrect only, no suggestion chips
+        if (!areSuggestionsEnabled()) return;
         if (mPendingUpdate != null) mHandler.removeCallbacks(mPendingUpdate);
         mPendingUpdate = this::doUpdate;
         mHandler.postDelayed(mPendingUpdate, DEBOUNCE_MS);
     }
 
     public void showForField() {
-        if (mSuggestionBar == null || mToggleState == 2) {
+        if (mSuggestionBar == null || !areSuggestionsEnabled()) {
             hideBar();
             return;
         }
@@ -170,10 +159,6 @@ public final class WordSuggestionHelper {
             chip.setTextColor(textColor);
             chip.setBackground(makePressedBackground(isDark));
         }
-        if (mToggleBtn != null) {
-            mToggleBtn.setTextColor(textColor);
-            mToggleBtn.setBackground(makePressedBackground(isDark));
-        }
         for (View div : mDividers) {
             if (div != null) div.setBackgroundColor(dividerColor);
         }
@@ -181,7 +166,7 @@ public final class WordSuggestionHelper {
 
     private void doUpdate() {
         mPendingUpdate = null;
-        if (!mEnabled || mSuggestionBar == null || mToggleState >= 1) return;
+        if (!mEnabled || mSuggestionBar == null || !areSuggestionsEnabled()) return;
         String typed = getCurrentWordRaw();
         String prefix = typed.toLowerCase(Locale.ENGLISH);
         if (prefix.equals(mLastPrefix)) return;
@@ -380,12 +365,11 @@ public final class WordSuggestionHelper {
     }
 
     public boolean maybeAutocorrect() {
-        if (!mEnabled || !sLoaded || mToggleState == 2) return false; // 2 = Both OFF
+        if (!mEnabled || !sLoaded || !isAutocorrectEnabled()) return false;
         String typedRaw = getCurrentWordRaw();
         if (typedRaw.length() < 1) return false;
         String norm = normalize(typedRaw);
 
-        // Smart context shortcut expansion (e.g. "y" -> "you" if next word makes sense)
         String expansion = SHORTCUTS.get(norm);
         if (expansion != null) {
             String nextW = getNextOrPreviousWordContext();
@@ -394,8 +378,6 @@ public final class WordSuggestionHelper {
                 return true;
             }
         }
-
-        if (mToggleState == 1) return false; // 1 = Autocorrect only OFF (Suggestions OFF, Autocorrect ON)
 
         if (isDictWord(typedRaw.toLowerCase(Locale.ENGLISH)) && !MANUAL_FIXES.containsKey(norm)) {
             return false;

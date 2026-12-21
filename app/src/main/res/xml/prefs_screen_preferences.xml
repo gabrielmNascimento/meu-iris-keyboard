@@ -125,5 +125,17 @@
             android:summary="Keyboard API token configured in the Worker"
             android:defaultValue="" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="Word Suggestions &amp; Autocorrect">
+        <SwitchPreference
+            android:key="pref_enable_word_suggestions"
+            android:title="Word Suggestions"
+            android:summary="Show suggestion bar above keyboard"
+            android:defaultValue="true" />
+        <SwitchPreference
+            android:key="pref_enable_autocorrect"
+            android:title="Autocorrect &amp; Shortcuts"
+            android:summary="Automatically correct typos and expand shortcuts (e.g. y -> you)"
+            android:defaultValue="true" />
+    </PreferenceCategory>
 </PreferenceScreen>
 

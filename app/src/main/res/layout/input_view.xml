@@ -33,6 +33,7 @@
         android:fitsSystemWindows="true">
 
         <!-- Word Completion Suggestion Bar (Samsung-style) -->
+                <!-- Word Completion Suggestion Bar (Samsung-style) -->
         <LinearLayout
             android:id="@+id/word_suggestion_bar"
             android:layout_width="match_parent"
@@ -91,21 +92,6 @@
                 android:ellipsize="end"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
-                android:clickable="true"
-                android:focusable="true" />
-
-            <View
-                android:id="@+id/suggestion_divider_2"
-                android:layout_width="1dp"
-                android:layout_height="20dp" />
-
-            <TextView
-                android:id="@+id/suggestion_toggle_btn"
-                android:layout_width="44dp"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="⚙"
-                android:textSize="14sp"
                 android:clickable="true"
                 android:focusable="true" />
 
