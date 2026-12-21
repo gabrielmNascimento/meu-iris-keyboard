@@ -123,7 +123,8 @@ public final class WordSuggestionHelper {
         }
         if (mUserDisabled) {
             clearChips();
-            hideBar();
+            // Keep bar visible ONLY showing the OFF button so user can toggle back on
+            if (mSuggestionBar != null) mSuggestionBar.setVisibility(View.VISIBLE);
         } else {
             showForField();
         }
@@ -137,7 +138,13 @@ public final class WordSuggestionHelper {
     }
 
     public void showForField() {
-        if (mSuggestionBar == null || mUserDisabled) return;
+        if (mSuggestionBar == null) return;
+        if (mUserDisabled) {
+            mSuggestionBar.setVisibility(View.VISIBLE);
+            if (mToggleBtn != null) mToggleBtn.setText("OFF");
+            clearChips();
+            return;
+        }
         if (!isValidField()) {
             hideBar();
             return;
