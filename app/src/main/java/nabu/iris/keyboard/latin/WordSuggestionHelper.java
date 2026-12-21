@@ -29,11 +29,10 @@ import nabu.iris.keyboard.latin.common.Constants;
 import nabu.iris.keyboard.latin.utils.InputTypeUtils;
 
 /**
- * Samsung-style + Smart Context English suggestion bar & Autocorrect.
- * - ZERO word splitting (movies, girls, happened, loading stay intact).
- * - Smart shortcut expansion (e.g. "y" -> "you" when followed by doing/are/mean).
- * - Personal typing cache learning (adapts to your style).
- * - Quick toggle button (⚙/OFF) on the bar.
+ * Clean English suggestion bar + Autocorrect + Independent Toggles.
+ * - ZERO word splitting (movies, girls, happened stay intact).
+ * - Separate toggles for Suggestions and Autocorrect.
+ * - Clean UI hiding (bar goes GONE when disabled, no clutter).
  */
 public final class WordSuggestionHelper {
 
@@ -48,7 +47,6 @@ public final class WordSuggestionHelper {
     private static boolean sLoaded = false;
     private static final Object sLock = new Object();
 
-    // Smart context shortcuts (e.g. "y" -> "you" before doing/are/mean)
     private static final Map<String, String> SHORTCUTS = new HashMap<>();
     private static final Set<String> SHORTCUT_TRIGGERS = new HashSet<>();
     static {
@@ -93,7 +91,9 @@ public final class WordSuggestionHelper {
     private Runnable mPendingUpdate;
     private String mLastPrefix = null;
     private boolean mEnabled = false;
-    private boolean mUserDisabled = false;
+
+    // Toggle states: 0 = Both ON, 1 = Suggestions OFF / Autocorrect ON, 2 = Both OFF
+    private int mToggleState = 0;
 
     private final Map<String, Integer> mLearned = new HashMap<>();
     private final Set<String> mUserWords = new HashSet<>();
@@ -111,38 +111,36 @@ public final class WordSuggestionHelper {
         mToggleBtn = inputView.findViewById(R.id.suggestion_toggle_btn);
 
         if (mToggleBtn != null) {
-            mToggleBtn.setOnClickListener(v -> toggleUserDisabled());
+            mToggleBtn.setOnClickListener(v -> cycleToggleState());
         }
         ensureWordListLoaded();
     }
 
-    private void toggleUserDisabled() {
-        mUserDisabled = !mUserDisabled;
+    private void cycleToggleState() {
+        mToggleState = (mToggleState + 1) % 3;
         if (mToggleBtn != null) {
-            mToggleBtn.setText(mUserDisabled ? "OFF" : "⚙");
+            if (mToggleState == 0) mToggleBtn.setText("⚙ Sugg+Auto");
+            else if (mToggleState == 1) mToggleBtn.setText("💡 AutoOnly");
+            else mToggleBtn.setText("❌ OFF");
         }
-        if (mUserDisabled) {
+        if (mToggleState == 2) {
             clearChips();
-            // Keep bar visible ONLY showing the OFF button so user can toggle back on
-            if (mSuggestionBar != null) mSuggestionBar.setVisibility(View.VISIBLE);
+            hideBar();
         } else {
             showForField();
         }
     }
 
     public void updateSuggestions() {
-        if (mUserDisabled) return;
+        if (mToggleState == 2 || mToggleState == 1) return; // 1 = Autocorrect only, no suggestion chips
         if (mPendingUpdate != null) mHandler.removeCallbacks(mPendingUpdate);
         mPendingUpdate = this::doUpdate;
         mHandler.postDelayed(mPendingUpdate, DEBOUNCE_MS);
     }
 
     public void showForField() {
-        if (mSuggestionBar == null) return;
-        if (mUserDisabled) {
-            mSuggestionBar.setVisibility(View.VISIBLE);
-            if (mToggleBtn != null) mToggleBtn.setText("OFF");
-            clearChips();
+        if (mSuggestionBar == null || mToggleState == 2) {
+            hideBar();
             return;
         }
         if (!isValidField()) {
@@ -183,7 +181,7 @@ public final class WordSuggestionHelper {
 
     private void doUpdate() {
         mPendingUpdate = null;
-        if (!mEnabled || mSuggestionBar == null || mUserDisabled) return;
+        if (!mEnabled || mSuggestionBar == null || mToggleState >= 1) return;
         String typed = getCurrentWordRaw();
         String prefix = typed.toLowerCase(Locale.ENGLISH);
         if (prefix.equals(mLastPrefix)) return;
@@ -291,15 +289,12 @@ public final class WordSuggestionHelper {
         if (norm.length() < 1 || !sLoaded) return out;
         Map<String, Double> scores = new HashMap<>();
 
-        // Manual fixes
         String manual = MANUAL_FIXES.get(norm);
         if (manual != null) scores.put(manual.toLowerCase(Locale.ENGLISH), 100.0);
 
-        // Shortcut check
         String sc = SHORTCUTS.get(norm);
         if (sc != null) scores.put(sc.toLowerCase(Locale.ENGLISH), 95.0);
 
-        // Prefix match
         if (norm.length() >= 1) {
             String key = norm.substring(0, Math.min(2, norm.length()));
             List<Integer> bucket = sPrefixBuckets.get(key);
@@ -315,7 +310,6 @@ public final class WordSuggestionHelper {
             }
         }
 
-        // Strict typo match (distance 1 for words >= 4 chars)
         if (norm.length() >= 4) {
             String key = norm.substring(0, 2);
             List<Integer> bucket = sPrefixBuckets.get(key);
@@ -386,7 +380,7 @@ public final class WordSuggestionHelper {
     }
 
     public boolean maybeAutocorrect() {
-        if (!mEnabled || !sLoaded || mUserDisabled) return false;
+        if (!mEnabled || !sLoaded || mToggleState == 2) return false; // 2 = Both OFF
         String typedRaw = getCurrentWordRaw();
         if (typedRaw.length() < 1) return false;
         String norm = normalize(typedRaw);
@@ -394,13 +388,14 @@ public final class WordSuggestionHelper {
         // Smart context shortcut expansion (e.g. "y" -> "you" if next word makes sense)
         String expansion = SHORTCUTS.get(norm);
         if (expansion != null) {
-            // Check if next word or user intent triggers it
             String nextW = getNextOrPreviousWordContext();
             if (nextW != null && SHORTCUT_TRIGGERS.contains(nextW)) {
                 applyReplacement(typedRaw, expansion);
                 return true;
             }
         }
+
+        if (mToggleState == 1) return false; // 1 = Autocorrect only OFF (Suggestions OFF, Autocorrect ON)
 
         if (isDictWord(typedRaw.toLowerCase(Locale.ENGLISH)) && !MANUAL_FIXES.containsKey(norm)) {
             return false;
@@ -426,7 +421,6 @@ public final class WordSuggestionHelper {
         conn.commitText(replacement, 1);
         conn.endBatchEdit();
         mLastPrefix = null;
-        // Learn user preference
         String lowered = replacement.toLowerCase(Locale.ENGLISH);
         mUserWords.add(lowered);
         Integer cur = mLearned.get(lowered);
@@ -446,7 +440,6 @@ public final class WordSuggestionHelper {
         CharSequence before = conn.getTextBeforeCursor(20, 0);
         if (before == null || before.length() == 0) return null;
         String text = before.toString();
-        // Extract last completed word before current partial word
         int i = text.length() - 1;
         while (i >= 0 && (Character.isLetter(text.charAt(i)) || text.charAt(i) == 39)) i--;
         while (i >= 0 && !Character.isLetter(text.charAt(i))) i--;
