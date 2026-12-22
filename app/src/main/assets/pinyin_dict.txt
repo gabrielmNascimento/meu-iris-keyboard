@@ -1,3 +1,16 @@
+走路	zoulu
+说话
+shuohua
+睡觉
+shuijiao
+吃饭
+chifan
+朋友
+pengyou
+学校
+xuexiao
+中国
+zhongguo
 的	de
 我	wo
 你	ni

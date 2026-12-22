@@ -393,13 +393,38 @@ public final class PinyinHelper {
         if (mComposing.length() > 0 && sLoaded) {
             mCandidates.addAll(buildCandidates(mComposing.toString()));
         }
-        String center = !mCandidates.isEmpty()
-                ? mCandidates.get(0).hanzi : mComposing.toString();
-        String left = mCandidates.size() > 1 ? mCandidates.get(1).hanzi : null;
-        String right = mCandidates.size() > 2 ? mCandidates.get(2).hanzi : null;
-        bindChip(mChips[0], left, 1);
+        // Samsung style: Left chip shows raw composing pinyin buffer [ pinyin ]
+        String pinyinDisplay = mComposing.length() > 0 ? "[" + mComposing.toString() + "]" : "";
+        String center = !mCandidates.isEmpty() ? mCandidates.get(0).hanzi : "";
+        String right = mCandidates.size() > 1 ? mCandidates.get(1).hanzi : "";
+
+        bindRawPinyinChip(mChips[0], pinyinDisplay);
         bindChip(mChips[1], center, 0);
-        bindChip(mChips[2], right, 2);
+        bindChip(mChips[2], right, 1);
+    }
+
+    private void bindRawPinyinChip(TextView chip, String text) {
+        if (chip == null) return;
+        if (text == null || text.isEmpty()) {
+            chip.setText("");
+            chip.setOnClickListener(null);
+            chip.setClickable(false);
+        } else {
+            chip.setText(text);
+            chip.setClickable(true);
+            // Tapping raw pinyin commits raw pinyin text
+            chip.setOnClickListener(v -> commitRawPinyin());
+        }
+    }
+
+    private void commitRawPinyin() {
+        if (mComposing.length() == 0) return;
+        InputConnection conn = currentConnection();
+        if (conn != null) {
+            conn.commitText(mComposing.toString(), 1);
+        }
+        clearComposing();
+        refreshChips();
     }
 
     private void bindChip(TextView chip, String text, int candidateIndex) {
