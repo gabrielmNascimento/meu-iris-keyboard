@@ -34,6 +34,27 @@
 
         <!-- Word Completion Suggestion Bar (Samsung-style) -->
                 <!-- Word Completion Suggestion Bar (Samsung-style) -->
+                <!-- Pinyin Composing Bar (Samsung-style floating above suggestion bar) -->
+        <LinearLayout
+            android:id="@+id/pinyin_composing_bar"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_gravity="start|bottom"
+            android:layout_marginStart="12dp"
+            android:layout_marginBottom="44dp"
+            android:background="#222222"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/pinyin_composing_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/word_suggestion_bar"
             android:layout_width="match_parent"

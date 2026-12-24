@@ -126,6 +126,8 @@ public final class PinyinHelper {
     private final ClipboardBarController mController;
     private final Context mContext;
     private final View mSuggestionBar;
+    private final View mPinyinComposingBar;
+    private final TextView mPinyinComposingText;
     private final TextView[] mChips = new TextView[MAX_CANDIDATES];
     private final View[] mDividers = new View[MAX_CANDIDATES - 1];
     private final StringBuilder mComposing = new StringBuilder();
@@ -137,6 +139,8 @@ public final class PinyinHelper {
         mController = controller;
         mContext = controller.getContext();
         mSuggestionBar = inputView.findViewById(R.id.word_suggestion_bar);
+        mPinyinComposingBar = inputView.findViewById(R.id.pinyin_composing_bar);
+        mPinyinComposingText = inputView.findViewById(R.id.pinyin_composing_text);
         mChips[0] = inputView.findViewById(R.id.suggestion_chip_0);
         mChips[1] = inputView.findViewById(R.id.suggestion_chip_1);
         mChips[2] = inputView.findViewById(R.id.suggestion_chip_2);
@@ -389,18 +393,27 @@ public final class PinyinHelper {
         if (!mEnabled || mSuggestionBar == null) return;
         if (!isPinyinSubtype()) return;
         mSuggestionBar.setVisibility(View.VISIBLE);
+        
+        if (mComposing.length() > 0) {
+            if (mPinyinComposingBar != null) mPinyinComposingBar.setVisibility(View.VISIBLE);
+            if (mPinyinComposingText != null) mPinyinComposingText.setText(mComposing.toString());
+        } else {
+            if (mPinyinComposingBar != null) mPinyinComposingBar.setVisibility(View.GONE);
+        }
+
         mCandidates.clear();
         if (mComposing.length() > 0 && sLoaded) {
             mCandidates.addAll(buildCandidates(mComposing.toString()));
         }
-        // Samsung style: Left chip shows raw composing pinyin buffer [ pinyin ]
-        String pinyinDisplay = mComposing.length() > 0 ? "[" + mComposing.toString() + "]" : "";
-        String center = !mCandidates.isEmpty() ? mCandidates.get(0).hanzi : "";
-        String right = mCandidates.size() > 1 ? mCandidates.get(1).hanzi : "";
+        
+        // All 3 chips dedicated to Hanzi sentence / word candidates (Samsung style)
+        String left = !mCandidates.isEmpty() ? mCandidates.get(0).hanzi : "";
+        String center = mCandidates.size() > 1 ? mCandidates.get(1).hanzi : "";
+        String right = mCandidates.size() > 2 ? mCandidates.get(2).hanzi : "";
 
-        bindRawPinyinChip(mChips[0], pinyinDisplay);
-        bindChip(mChips[1], center, 0);
-        bindChip(mChips[2], right, 1);
+        bindChip(mChips[0], left, 0);
+        bindChip(mChips[1], center, 1);
+        bindChip(mChips[2], right, 2);
     }
 
     private void bindRawPinyinChip(TextView chip, String text) {
@@ -616,6 +629,7 @@ public final class PinyinHelper {
     private void clearComposing() {
         mComposing.setLength(0);
         mCandidates.clear();
+        if (mPinyinComposingBar != null) mPinyinComposingBar.setVisibility(View.GONE);
         clearChips();
     }
 
